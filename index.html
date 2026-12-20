@@ -277,6 +277,7 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
 #kbScroll{position:relative;flex:1;display:flex;flex-direction:column;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 #kbScroll::-webkit-scrollbar{display:none}
 #kbInner{position:relative;flex:1;display:flex;flex-direction:column;min-width:100%}
+.kbz{padding:2px 9px;font-size:12px}.kbz-l{color:var(--dim);font-size:11px}
 #keys{touch-action:none}
 .kbnav{display:none}
 #libShade{display:none}
@@ -515,7 +516,7 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
 
 <footer>
   <div class="kb-info">
-    <button class="kbnav" id="kbL">◀</button><button class="kbnav" id="kbR">▶</button>
+    <button class="kbnav" id="kbL">◀</button><button class="kbnav" id="kbR">▶</button><button class="kbz" id="kbLess" title="Teclas maiores (menos teclas)">🔍＋</button><button class="kbz" id="kbMore" title="Mostrar mais teclas">🎹 Mais teclas</button><span class="kbz-l" id="kbVisL"></span>
     <span class="pcinfo">Teclado do PC: <b>A W S E D F T G Y H U J K</b> · oitava <b id="octLbl">C4</b> (Z/X)</span>
     <span>Sustain: <b id="susLbl">—</b></span>
     <span>Bend: <b id="bendLbl">0</b></span>
@@ -740,16 +741,22 @@ function buildEngine(c,live){
   // limitador mais suave (joelho + release maior = sem "serrilhado") + soft-clip final: a saída nunca bate em 0 dBFS
   E.lim=c.createDynamicsCompressor();E.lim.threshold.value=-3;E.lim.ratio.value=12;E.lim.knee.value=3;E.lim.attack.value=.003;E.lim.release.value=.25;
   E.clip=c.createWaveShaper();E.clip.curve=softClipCurve();E.clip.oversample='none';
-  E.master.connect(E.hr).connect(E.eqL).connect(E.eqM).connect(E.eqH).connect(E.comp).connect(E.out).connect(E.lim).connect(E.clip).connect(c.destination);
+  // AO VIVO: caminho de latência zero (sem DynamicsCompressor, que atrasa 6 ms cada) — proteção só com headroom + soft-clip
+  // EXPORTAÇÃO (offline): mantém compressor + limitador
+  if(live){E.master.connect(E.hr).connect(E.eqL).connect(E.eqM).connect(E.eqH).connect(E.out).connect(E.clip).connect(c.destination);}
+  else E.master.connect(E.hr).connect(E.eqL).connect(E.eqM).connect(E.eqH).connect(E.comp).connect(E.out).connect(E.lim).connect(E.clip).connect(c.destination);
   E.revIn=c.createGain();E.conv=c.createConvolver();E.revOut=c.createGain();E.revIn.connect(E.conv).connect(E.revOut).connect(E.master);
   E.dlyIn=c.createGain();E.dly=c.createDelay(3);E.fb=c.createGain();E.dlyF=bq('lowpass',4200);
   E.dlyIn.connect(E.dly);E.dly.connect(E.dlyF);E.dlyF.connect(E.fb);E.fb.connect(E.dly);E.dlyF.connect(E.master);
-  E.metro=c.createGain();E.metro.gain.value=.45;E.metro.connect(E.lim);
+  E.metro=c.createGain();E.metro.gain.value=.45;E.metro.connect(live?E.clip:E.lim);
   E.drone=c.createGain();E.droneRev=c.createGain();E.droneRev.gain.value=.7;E.drone.connect(E.master);E.drone.connect(E.droneRev).connect(E.revIn);
   if(live){E.an=c.createAnalyser();E.an.fftSize=1024;E.clip.connect(E.an);}
   applyFx(E);return E;
 }
 // curva de soft-clip: linear até 0.8, depois satura suave até ~0.95 (nunca "clipa" seco)
+// início real do som no sample (pula o silêncio/atraso do encoder). Só olha os primeiros 150 ms.
+function onsetOf(buf){if(!buf)return 0;const d=buf.getChannelData(0),sr=buf.sampleRate,lim=Math.min(d.length,Math.floor(sr*.15));let pk=0;for(let i=0;i<lim;i++){const a=Math.abs(d[i]);if(a>pk)pk=a;}
+  if(pk<1e-4)return 0;const th=pk*.004;let i=0;while(i<lim&&Math.abs(d[i])<th)i++;return Math.max(0,(i-Math.floor(sr*.0005))/sr);}
 function softClipCurve(){if(softClipCurve.c)return softClipCurve.c;const N=4097,k=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1,a=Math.abs(x);k[i]=a<=.8?x:Math.sign(x)*(.8+.2*Math.tanh((a-.8)/.2));}return softClipCurve.c=k;}
 // só agenda automação quando o valor muda (CC11/CC7 em rajada não enchem a thread de áudio de eventos)
 function setP(E,p,v){if(E.live){if(p._v===v)return;p._v=v;p.setTargetAtTime(v,E.ctx.currentTime,.015);}else p.value=v;}
@@ -806,7 +813,7 @@ async function fetchSF(bank,name){
 function loadInst(i){
   const k=instKey(i);const hit=instCache.get(k);if(hit){hit.used=Date.now();return hit.promise;}
   const rec={kind:i.type,ready:false,buffers:{},keys:[],params:null,rel:.3,used:Date.now()};instCache.set(k,rec);
-  if(i.type==='pack'||i.type==='user'){rec.kind='zones';rec.promise=zonesFor(i).then(z=>{if(!z.length)throw new Error('nenhum sample utilizável');rec.zones=z;rec.multiVel=new Set(z.map(x=>x.vlo)).size>1;rec.ready=true;evictCache();return rec;}).catch(e=>{instCache.delete(k);throw e;});return rec.promise;}
+  if(i.type==='pack'||i.type==='user'){rec.kind='zones';rec.promise=zonesFor(i).then(z=>{if(!z.length)throw new Error('nenhum sample utilizável');for(const zz of z)if(!zz.offset&&!zz.loop)zz.offset=onsetOf(zz.buf);rec.zones=z;rec.multiVel=new Set(z.map(x=>x.vlo)).size>1;rec.ready=true;evictCache();return rec;}).catch(e=>{instCache.delete(k);throw e;});return rec.promise;}
   if(i.type!=='sf'){rec.params=i.type==='synth'?(SYNTHS[i.name]||SYNTHS['Pad Louvor Quente']):null;rec.ready=true;rec.promise=Promise.resolve(rec);return rec.promise;}
   const gi=GM.indexOf(i.name);rec.rel=CAT_REL[gi>>3]??.3;
   sfQueue=sfQueue.catch(()=>{}).then(()=>fetchSF(i.bank,i.name));
@@ -816,7 +823,7 @@ function loadInst(i){
       const bin=atob(data[kn].split(',')[1]);const u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);
       try{rec.buffers[m]=await ctx.decodeAudioData(u.buffer);}catch(e){}
     }));
-    rec.keys=Object.keys(rec.buffers).map(Number).sort((a,b)=>a-b);
+    rec.keys=Object.keys(rec.buffers).map(Number).sort((a,b)=>a-b);rec.onset={};for(const k2 of rec.keys)rec.onset[k2]=onsetOf(rec.buffers[k2]);
     if(!rec.keys.length)throw new Error('falha ao decodificar');
     rec.ready=true;evictCache();return rec;
   }).catch(e=>{instCache.delete(k);throw e;});
@@ -891,8 +898,8 @@ function sampleVoice(c,dest,inst,n,vel,t,bend,tr,mod){
   let k=n;if(!inst.buffers[k]){let best=null;for(const x of inst.keys)if(best==null||Math.abs(x-n)<Math.abs(best-n))best=x;k=best;}
   if(k==null)return null;
   const src=c.createBufferSource();src.buffer=inst.buffers[k];const base=(n-k)*100;src.detune.value=base+bend;
-  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel*.95,t+.004+(tr.atk||0));
-  src.connect(g).connect(dest);src.start(t);
+  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel*.95,t+.0015+(tr.atk||0));
+  src.connect(g).connect(dest);src.start(t,(inst.onset&&inst.onset[k])||0);
   const params=[[src.detune,base]],links=[];if(mod)for(const[p]of params){mod.connect(p);links.push([mod,p]);}
   const rel=tr.rel>0?tr.rel:inst.rel;
   const v={params,cost:1,stop(t2,fast){const r=fast||rel;releaseGain(c,g,t2,r);try{src.stop(relEnd(Math.max(t2,t),r));}catch(e){}}};
@@ -1196,7 +1203,7 @@ function zoneVoice(c,dest,rec,n,vr,vel,t,bend,tr,mod){
     const src=c.createBufferSource();src.buffer=z.buf;const base=(n-z.root)*100*(z.track??1)+(z.tune||0);src.detune.value=base+bend;params.push([src.detune,base]);
     if(z.loop&&z.le>z.ls+.005){src.loop=true;src.loopStart=z.ls;src.loopEnd=Math.min(z.le,z.buf.duration);}
     const g=c.createGain(),amp=amp0*Math.pow(10,-(z.att||0)/20)*(rec.gain||1);
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.004+(z.atk||0)+(tr.atk||0));
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.0015+(z.atk||0)+(tr.atk||0));
     let node=src;
     if(z.pan){const pn=c.createStereoPanner();pn.pan.value=z.pan;node.connect(pn);node=pn;}
     node.connect(g).connect(dest);src.start(t,z.offset||0);
@@ -1722,7 +1729,7 @@ function liveOn(n,v){
   if(sustained.has(n)){finishHeld(sustained.get(n),.06);sustained.delete(n);}
   const maxn=AMODES[AUD.mode].maxn;while(held.size+sustained.size>=maxn&&sustained.size){const [k0,h0]=sustained.entries().next().value;finishHeld(h0,.08);sustained.delete(k0);}
   // começa 1 quantum (128 amostras ≈ 2,7 ms) à frente: o ataque nunca cai "no passado" da thread de áudio (era um estalo no início da nota)
-  const trs=targetTracks(),now=ctx.currentTime+128/ctx.sampleRate,voices=[];
+  const trs=targetTracks(),now=ctx.currentTime,voices=[];
   for(const tr of trs){const vc=playTrack(E,tr,n,v,now,curBend,true);if(vc)voices.push(vc);}
   held.set(n,{n,voices,trs,vel:v,start:S.recording?recBeat():null});
   keyClass(n,'live',true);showLastNote(n,v);
@@ -2267,7 +2274,7 @@ function renderInspector(){
   slider(p,'EQ Grave',-12,12,.5,()=>fx.eqL,v=>{fx.eqL=v;upFx();},v=>(v>0?'+':'')+v+'dB');
   slider(p,'EQ Médio',-12,12,.5,()=>fx.eqM,v=>{fx.eqM=v;upFx();},v=>(v>0?'+':'')+v+'dB');
   slider(p,'EQ Agudo',-12,12,.5,()=>fx.eqH,v=>{fx.eqH=v;upFx();},v=>(v>0?'+':'')+v+'dB');
-  selectRow(p,'Compressor',[['1','Ligado'],['0','Desligado']],()=>fx.comp?'1':'0',v=>{fx.comp=v==='1';upFx();});
+  selectRow(p,'Compressor (só no WAV exportado)',[['1','Ligado'],['0','Desligado']],()=>fx.comp?'1':'0',v=>{fx.comp=v==='1';upFx();});
   selectRow(p,'Velocity',[['normal','Normal'],['soft','Leve'],['hard','Pesado'],['fixed','Fixo']],()=>S.velCurve,v=>{S.velCurve=v;dirty(false);});
   p.insertAdjacentHTML('beforeend',`<h3>Atalhos</h3><div class="tips">
 <kbd>Espaço</kbd> play/stop · <kbd>R</kbd> gravar · <kbd>C</kbd> loop · <kbd>M</kbd> metrônomo<br>
@@ -2299,6 +2306,14 @@ function buildKeyboard(){
   const allOff=()=>{for(const n of act.values())liveOff(n);act.clear();};
   window.addEventListener('blur',allOff);document.addEventListener('visibilitychange',()=>{if(document.hidden)allOff();});
   const sc=$('#kbScroll'),oct=()=>sc.scrollWidth*7/52;
+  /* mais teclas: escolhe quantas teclas brancas cabem na tela (52 = as 88 teclas) */
+  const VIS=[15,22,29,36,52],visNow=()=>Math.round(52*sc.clientWidth/Math.max(1,sc.scrollWidth));
+  const setVis=v=>{$('#kbInner').style.minWidth=v>=52?'100%':(52/v*100)+'%';localStorage.setItem('ks_kbvis',v);requestAnimationFrame(()=>showVis(visNow()));};
+  const showVis=v=>{v=Math.min(52,Math.round(v));const o=Math.round(v/7*10)/10;$('#kbVisL').textContent=v>=51?'88 teclas':`${o} oitavas`;$('#kbMore').disabled=v>=51;};
+  const sv=+localStorage.getItem('ks_kbvis');if(sv)setVis(sv);else setTimeout(()=>showVis(visNow()),400);
+  if(window.ResizeObserver)new ResizeObserver(()=>showVis(visNow())).observe(sc);
+  $('#kbMore').onclick=()=>{const c=visNow();setVis(VIS.find(x=>x>c+1)||52);};
+  $('#kbLess').onclick=()=>{const c=visNow();setVis([...VIS].reverse().find(x=>x<c-1)||15);};
   $('#kbL').onclick=()=>sc.scrollBy({left:-oct(),behavior:'smooth'});$('#kbR').onclick=()=>sc.scrollBy({left:oct(),behavior:'smooth'});
   /* celular/tablet: mantém a mesma região do teclado ao girar a tela */
   let mid=23/52;sc.addEventListener('scroll',()=>{if(sc.scrollWidth)mid=(sc.scrollLeft+sc.clientWidth/2)/sc.scrollWidth;},{passive:true});
