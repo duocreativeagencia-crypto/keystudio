@@ -233,6 +233,8 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
 .cmeter div{height:100%;width:0;background:linear-gradient(90deg,#2e8b57,#facc15 75%,#ff3d57)}
 #midiLog{font-family:Consolas,monospace;font-size:11px;background:#0a0c0e;border:1px solid var(--line);border-radius:6px;height:92px;overflow:auto;padding:6px 8px;color:#b9c2cd;white-space:pre}
 .chint{color:var(--dim);font-size:11.5px;line-height:1.55}
+.chint ul{margin:4px 0 0 18px}.chint li{margin:2px 0}
+.clbl{font-size:12px;color:var(--dim)}
 @media (max-width:620px){.chk{grid-template-columns:1fr 1fr}}
 #libBtn,#libClose,#bInstall{display:none}
 #bInstall.show{display:inline-block;background:var(--acc);color:#111;border:0;font-weight:700}
@@ -454,11 +456,11 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
     <div class="crow"><span style="font-size:12px;color:var(--dim)">Taxa de amostragem:</span><select id="aRate" style="flex:0 1 220px;min-width:0"><option value="0">Automática (a da placa)</option><option value="44100">44,1 kHz</option><option value="48000">48 kHz</option></select><button id="aApply" style="display:none;background:var(--acc);color:#111;border:0;font-weight:700">Aplicar (reinicia o áudio)</button></div>
     <div class="chint" id="outHint"></div>
   </div>
-<div style="display:none"><select id="inSel"></select><button id="inGo"></button><div id="inMeter"></div></div>
   <div class="csec"><h4>🎹 Teclado MIDI</h4>
     <div class="cinfo" id="midiDevs"></div>
+    <div class="crow"><span class="clbl">Entrada:</span><select id="connMidiIn"></select><span class="clbl">Canal:</span><select id="midiCh" style="flex:0 1 130px;min-width:0"></select><button id="midiRetry" title="Procura o teclado de novo (depois de ligar o cabo ou liberar a permissão)">🔄 Procurar</button></div>
     <div id="midiLog">Toque qualquer tecla, pedal ou botão do teclado…</div>
-    <div class="chint" style="margin-top:6px">Não aparece? Use cabo USB (no Android, adaptador OTG), religue o teclado e clique em <b>Permitir</b> quando o navegador pedir acesso MIDI. Alguns teclados precisam estar no modo "USB MIDI".</div>
+    <div class="chint" id="midiHelp" style="margin-top:6px"></div>
   </div>
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="chint" id="connSum"></span><button id="connDone" style="background:var(--acc);color:#111;border:0;font-weight:700;padding:9px 18px">✔ Pronto, tocar!</button></div>
 </div></div>
@@ -1093,66 +1095,101 @@ async function restartAudio(){
 }
 
 /* ============================== CONEXÕES (interface de áudio + MIDI) ============================== */
-const CONN={open:false,noteOk:false,inStream:null,inAn:null,raf:0};
+const CONN={open:false,noteOk:false,raf:0,devT:0,devKey:'',infoT:0};
 const canSink=()=>!!(window.AudioContext&&AudioContext.prototype.setSinkId);
+const isAndroid=/Android/i.test(navigator.userAgent);
+const ctxLat=()=>ctx?Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000):0;
 async function listDevices(){
   let devs=[];try{devs=await navigator.mediaDevices.enumerateDevices();}catch(e){}
-  const outs=devs.filter(d=>d.kind==='audiooutput'),ins=devs.filter(d=>d.kind==='audioinput');
+  const outs=devs.filter(d=>d.kind==='audiooutput');
   const cur=localStorage.getItem('ks_out')||'';
-  $('#outSel').innerHTML=canSink()&&outs.length?outs.map((d,i)=>`<option value="${esc(d.deviceId==='default'?'':d.deviceId)}">${esc(d.label||(d.deviceId==='default'||i===0?'Padrão do sistema':'Saída de áudio '+(i+1)))}</option>`).join(''):'<option value="">Padrão do sistema (o aparelho escolhe a saída)</option>';
+  $('#outSel').innerHTML=canSink()&&outs.length?outs.map((d,i)=>`<option value="${esc(d.deviceId==='default'?'':d.deviceId)}">${esc(d.label||(d.deviceId==='default'||i===0?'Padrão do sistema':'Saída de áudio '+(i+1)))}</option>`).join(''):`<option value="">${isAndroid?'Automática: a interface USB assume a saída':'Padrão do sistema (o aparelho escolhe a saída)'}</option>`;
   if([...$('#outSel').options].some(o=>o.value===cur))$('#outSel').value=cur;
   $('#outSel').disabled=!canSink();
-  const ci=$('#inSel').value;$('#inSel').innerHTML='<option value="">— desligada —</option>'+ins.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Entrada de áudio '+(i+1))}</option>`).join('');$('#inSel').value=ci;
-  $('#outNames').style.display=devs.some(d=>d.label)?'none':'';
+  $('#outNames').style.display=!canSink()||devs.some(d=>d.label)?'none':'';
+  return outs;
 }
 async function applySink(id){
   if(!ctx||!canSink())return;
-  try{await ctx.setSinkId(id||'');if(id)localStorage.setItem('ks_out',id);else localStorage.removeItem('ks_out');toast('🔊 Saída: '+($('#outSel').selectedOptions[0]?.text||'padrão'));}
-  catch(e){toast('Não consegui usar essa saída: '+e.message,5000);localStorage.removeItem('ks_out');}
-  connStatus();
+  const name=$('#outSel').selectedOptions[0]?.text||'padrão';
+  if(id)localStorage.setItem('ks_out',id);else localStorage.removeItem('ks_out');
+  try{
+    if(typeof restartAudio==='function'){await restartAudio();} // recria o motor já na placa escolhida (menos latência que trocar a saída com ele rodando)
+    else await ctx.setSinkId(id||'');
+    const got=typeof ctx.sinkId==='string'?ctx.sinkId:'';
+    if(got!==(id||''))await ctx.setSinkId(id||'');
+    toast(`🔊 Saída: ${name} · ${(ctx.sampleRate/1000).toFixed(1)} kHz · ~${ctxLat()} ms`,3500);
+  }catch(e){toast('Não consegui usar essa saída: '+e.message,5000);localStorage.removeItem('ks_out');try{await ctx.setSinkId('');}catch(e2){}}
+  if(CONN.open){await listDevices();connStatus();}
 }
 function testTone(mode){
-  if(!ctx)return;if(ctx.state!=='running')ctx.resume();const t=ctx.currentTime+.03;
+  if(!ctx||!E)return;if(ctx.state!=='running')ctx.resume();const t=ctx.currentTime+.03;
   const play=(f,pan,st,dur,g=.22)=>{const o=ctx.createOscillator(),gg=ctx.createGain(),p=ctx.createStereoPanner();o.type='triangle';o.frequency.value=f;p.pan.value=pan;gg.gain.setValueAtTime(0,st);gg.gain.linearRampToValueAtTime(g,st+.02);gg.gain.setTargetAtTime(0,st+dur*.6,dur/5);o.connect(gg).connect(p).connect(E.out);o.start(st);o.stop(st+dur+.5);};
   if(mode==='L')[0,.18,.36].forEach(d=>play(660,-1,t+d,.15));
   else if(mode==='R')[0,.18,.36].forEach(d=>play(880,1,t+d,.15));
   else [261.6,329.6,392,523.2].forEach((f,i)=>play(f,0,t+i*.12,1.6,.15));
 }
-async function inputMeter(){
-  stopInput();const id=$('#inSel').value;if(!id){toast('Escolha uma entrada');return;}
-  try{CONN.inStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:id},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const src=ctx.createMediaStreamSource(CONN.inStream);CONN.inAn=ctx.createAnalyser();CONN.inAn.fftSize=1024;src.connect(CONN.inAn);$('#inGo').textContent='■ Parar';listDevices();}
-  catch(e){toast('Sem acesso à entrada: '+e.message,5000);}
-}
-function stopInput(){if(CONN.inStream){CONN.inStream.getTracks().forEach(t=>t.stop());CONN.inStream=null;CONN.inAn=null;$('#inGo').textContent='Ouvir nível';$('#inMeter').style.width='0';}}
 function peakOf(an){const b=an._b||(an._b=new Float32Array(an.fftSize));an.getFloatTimeDomainData(b);let p=0;for(const x of b)p=Math.max(p,Math.abs(x));return clamp((20*Math.log10(Math.max(p,1e-5))+54)/54,0,1);}
-function connLoop(){if(!CONN.open)return;if(E&&E.an)$('#outMeter').style.width=peakOf(E.an)*100+'%';if(CONN.inAn)$('#inMeter').style.width=peakOf(CONN.inAn)*100+'%';CONN.raf=requestAnimationFrame(connLoop);}
+function outInfo(){
+  const el2=$('#outInfo');if(!el2)return;
+  el2.textContent=ctx?`Taxa: ${(ctx.sampleRate/1000).toFixed(1)} kHz · Latência: ~${ctxLat()} ms (base ${Math.round((ctx.baseLatency||0)*1000)} + saída ${Math.round((ctx.outputLatency||0)*1000)}) · Estado: ${ctx.state==='running'?'rodando':ctx.state==='suspended'?'pausado':ctx.state}`:'';
+}
+function connLoop(){
+  if(!CONN.open)return;if(E&&E.an)$('#outMeter').style.width=peakOf(E.an)*100+'%';
+  const now=performance.now();if(now-CONN.infoT>1000){CONN.infoT=now;outInfo();} // outputLatency só fica certo depois de alguns instantes
+  CONN.raf=requestAnimationFrame(connLoop);
+}
 function connStatus(){
+  if(!$('#ckAudio'))return;
   const set=(id,st,txt)=>{const d=$('#'+id);d.className=st===1?'ok':st===-1?'bad':'';d.querySelector('b').textContent=st===1?'✔':st===-1?'✖':'…';d.querySelector('span').textContent=txt;};
   const run=!!ctx&&ctx.state==='running';
-  set('ckAudio',run?1:-1,run?'Áudio ligado':'Áudio parado');
-  set('ckOut',run?1:-1,run?($('#outSel').selectedOptions[0]?.text||'Saída padrão'):'Sem saída');
-  const ins=midiAccess?[...midiAccess.inputs.values()]:[];
-  set('ckMidi',ins.length?1:-1,ins.length?ins.map(i=>i.name).join(', '):(midiAccess?'Nenhum teclado':'MIDI sem permissão'));
+  set('ckAudio',run?1:-1,run?`Áudio ligado · ~${ctxLat()} ms`:'Áudio parado');
+  set('ckOut',run?1:-1,run?(canSink()?($('#outSel').selectedOptions[0]?.text||'Saída padrão'):(isAndroid?'Automática (USB)':'Saída padrão')):'Sem saída');
+  const ins=midiAccess?[...midiAccess.inputs.values()].filter(i=>i.state!=='disconnected'):[];
+  set('ckMidi',ins.length?1:-1,ins.length?ins.map(i=>i.name).join(', '):(!navigator.requestMIDIAccess?'Navegador sem MIDI':midiAccess?'Nenhum teclado':MIDIST.err==='denied'?'MIDI bloqueado':'MIDI sem permissão'));
   set('ckNote',CONN.noteOk?1:0,CONN.noteOk?'Teclado respondendo':'Toque uma tecla');
-  const lat=ctx?Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000):0;
-  $('#outInfo').textContent=ctx?`Taxa: ${(ctx.sampleRate/1000).toFixed(1)} kHz · Latência: ~${lat} ms · Estado: ${ctx.state}`:'';
-  $('#outHint').innerHTML=!canSink()?'Este navegador usa a saída padrão do aparelho. <b>No Android</b>, ao conectar uma interface USB o som passa a sair por ela automaticamente. No PC, deixe a interface como saída padrão do Windows (ícone de som).':lat>60?'Latência alta: use o driver da interface, feche outros apps de áudio e deixe a interface como saída padrão do Windows.':'Escolha a placa na lista e toque os testes: o som deve chegar na mesa (ESQ. só no canal esquerdo, DIR. só no direito).';
-  $('#midiDevs').innerHTML=ins.length?ins.map(i=>`🟢 ${esc(i.name)}${i.manufacturer?' · '+esc(i.manufacturer):''}`).join('<br>'):(navigator.requestMIDIAccess?'🔴 Nenhum teclado MIDI detectado':'🔴 Este navegador não tem Web MIDI — use Chrome ou Edge');
+  outInfo();const lat=ctxLat();
+  $('#outHint').innerHTML=!canSink()?(isAndroid?'<b>Android:</b> não dá para escolher a saída pelo navegador — ao ligar a interface de áudio USB (pelo hub/OTG) o som passa a sair <b>automaticamente</b> por ela. Se ainda sair no alto-falante do celular, desligue e ligue o cabo da interface e toque <b>Testar acorde</b>.':'Este navegador usa a saída padrão do aparelho. No PC, deixe a interface como saída padrão do Windows (ícone de som) ou use o Chrome/Edge para escolher aqui.'):lat>60?'Latência alta: use o driver da interface, feche outros apps de áudio e deixe a interface como saída padrão do Windows.':'Escolha a placa na lista e toque os testes: o som deve chegar na mesa (ESQ. só no canal esquerdo, DIR. só no direito).';
+  $('#midiDevs').innerHTML=ins.length?ins.map(i=>`🟢 ${esc(i.name)}${i.manufacturer?' · '+esc(i.manufacturer):''}`).join('<br>'):(navigator.requestMIDIAccess?(MIDIST.err==='denied'?'🔴 Acesso MIDI bloqueado pelo navegador':'🔴 Nenhum teclado MIDI detectado'):'🔴 Este navegador não tem Web MIDI — use Chrome ou Edge');
+  if(MIDIST.clk)$('#midiDevs').insertAdjacentHTML('beforeend',`<br><span style="color:var(--dim)">⏱ ${MIDIST.clk} msgs de clock/sensing ignoradas (normal)</span>`);
+  midiHelp(ins.length);fillMidiSelects();
   $('#connSum').textContent=run&&ins.length&&CONN.noteOk?'✔ Tudo conectado':'';
   $('#bConn').className=run&&ins.length?'ok':'warn';
 }
+function midiHelp(n){
+  const h=$('#midiHelp');if(!h)return;
+  if(!navigator.requestMIDIAccess){h.innerHTML='Este navegador não tem <b>Web MIDI</b>. Use o <b>Google Chrome</b> (PC ou Android) ou o Microsoft Edge.';return;}
+  if(MIDIST.err==='denied'){h.innerHTML=`<b>O acesso MIDI foi bloqueado.</b> Para liberar:<ul><li>Clique no ícone de cadeado/ajustes ao lado do endereço → <b>Configurações do site</b> → <b>Dispositivos MIDI</b> (e “Controlar e reprogramar dispositivos MIDI”) → <b>Permitir</b>.</li><li>No Android: ⋮ → Configurações → Configurações do site → Dispositivos MIDI → Permitir.</li><li>Depois toque em <b>🔄 Procurar</b> (ou recarregue a página).</li></ul>`;return;}
+  if(!n){h.innerHTML=`Teclado não aparece?<ul><li>Use cabo <b>USB</b> direto no teclado (porta “USB to Host”). Alguns teclados precisam estar no modo <b>“USB MIDI”</b> (e não “USB Áudio” / “Pen drive”) — veja o menu de funções do teclado.</li><li><b>Android:</b> o celular precisa de <b>OTG</b>. Com hub USB-C, use um hub com fonte (PD) se o teclado/interface não ligar; ao conectar, toque em <b>MIDI</b> se o Android perguntar o modo USB.</li><li>Religue o teclado com o cabo já conectado e toque em <b>🔄 Procurar</b>. Feche outros apps que usam o teclado (DAW, Audio Evolution, BandLab).</li></ul>`;return;}
+  h.innerHTML='Toque teclas, pedal e botões: tudo aparece acima. Se o teclado manda em outro canal, deixe <b>Canal: Todos</b>. O pedal (CC64), modulação, volume (CC7), expressão (CC11) e pitch bend já funcionam.';
+}
 const MSG_TXT={0x90:'Nota ON',0x80:'Nota OFF',0xB0:'Controle',0xE0:'Pitch bend',0xC0:'Programa',0xD0:'Aftertouch',0xA0:'Aftertouch'};
+const CC_TXT={0:'Banco',1:'Mod',7:'Volume',10:'Pan',11:'Expressão',32:'Banco LSB',64:'Sustain',91:'Reverb',120:'Silenciar tudo',121:'Reset ctrl',123:'Notas OFF'};
+const LOG={lines:[],t:0,max:30};
 function connMidiLog(d){
-  const cmd=d[0]&0xf0,ch=(d[0]&15)+1;
+  const cmd=d[0]&0xf0;
   if(cmd===0x90&&d[2]>0&&!CONN.noteOk){CONN.noteOk=true;if(CONN.open)connStatus();}
   if(!CONN.open)return;
-  let t=`${MSG_TXT[cmd]||'Msg'} · canal ${ch} · `;
-  if(cmd===0x90||cmd===0x80)t+=`${noteName(d[1])} vel ${d[2]}`;else if(cmd===0xB0)t+=(d[1]===64?'Sustain ':d[1]===1?'Mod ':'CC'+d[1]+' ')+d[2];else if(cmd===0xE0)t+=((d[2]<<7|d[1])-8192);else t+=[...d].slice(1).join(' ');
-  const log=$('#midiLog');if(log.textContent.startsWith('Toque'))log.textContent='';log.textContent=(t+'\n'+log.textContent).split('\n').slice(0,40).join('\n');
+  const ch=(d[0]&15)+1;let t=`${MSG_TXT[cmd]||'Msg'} · canal ${ch} · `;
+  if(cmd===0x90||cmd===0x80)t+=`${noteName(d[1])} vel ${d[2]}`;else if(cmd===0xB0)t+=(CC_TXT[d[1]]?CC_TXT[d[1]]+' ':'CC'+d[1]+' ')+d[2];else if(cmd===0xE0)t+=((d[2]<<7|d[1])-8192);else t+=[...d].slice(1).join(' ');
+  LOG.lines.unshift(t);if(LOG.lines.length>LOG.max)LOG.lines.length=LOG.max;
+  if(!LOG.t)LOG.t=setTimeout(()=>{LOG.t=0;const log=$('#midiLog');if(log)log.textContent=LOG.lines.join('\n');},50); // no máx. 20 atualizações/s
 }
-async function openConn(){CONN.open=true;$('#connModal').classList.add('open');renderAMode();await listDevices();connStatus();cancelAnimationFrame(CONN.raf);connLoop();}
-function closeConn(){CONN.open=false;stopInput();$('#connModal').classList.remove('open');}
+async function openConn(){CONN.open=true;$('#connModal').classList.add('open');renderAMode();await listDevices();connStatus();if(LOG.lines.length)$('#midiLog').textContent=LOG.lines.join('\n');cancelAnimationFrame(CONN.raf);connLoop();}
+function closeConn(){CONN.open=false;cancelAnimationFrame(CONN.raf);$('#connModal').classList.remove('open');}
+// interface USB ligada/desligada: atualiza a lista e, se a placa salva voltou, manda o som de volta para ela
+async function onDeviceChange(){
+  let devs=[];try{devs=await navigator.mediaDevices.enumerateDevices();}catch(e){}
+  const outs=devs.filter(d=>d.kind==='audiooutput'),key=outs.map(d=>d.deviceId).sort().join('|');
+  if(key===CONN.devKey){if(CONN.open)listDevices();return;}
+  const before=CONN.devKey;CONN.devKey=key;
+  if(CONN.open){await listDevices();connStatus();}
+  if(!ctx||!before)return;
+  const sink=localStorage.getItem('ks_out');
+  if(sink&&canSink()&&outs.some(d=>d.deviceId===sink)&&ctx.sinkId!==sink){try{await ctx.setSinkId(sink);toast('🔌 Interface de áudio de volta: som saindo por ela',3500);return;}catch(e){}}
+  if(sink&&canSink()&&!outs.some(d=>d.deviceId===sink)){toast('⚠ Interface de áudio desconectada — o som foi para a saída padrão',4500);return;}
+  toast('🔌 Dispositivo de áudio conectado/desconectado');
+}
 function wireConn(){
   wireAMode();
   $('#bConn').onclick=()=>{if(!ctx){toast('Clique em Iniciar primeiro');return;}openConn();};
@@ -1160,8 +1197,14 @@ function wireConn(){
   $('#outSel').onchange=e=>applySink(e.target.value);
   $('#outNames').onclick=async()=>{try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop());}catch(e){toast('Sem permissão: os nomes ficam genéricos',4000);}listDevices();};
   $('#tL').onclick=()=>testTone('L');$('#tR').onclick=()=>testTone('R');$('#tB').onclick=()=>testTone('B');
-  $('#inGo').onclick=()=>CONN.inStream?stopInput():inputMeter();
-  if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{if(CONN.open)listDevices();if(ctx)toast('🔌 Dispositivo de áudio conectado/desconectado');});
+  $('#connMidiIn').onchange=$('#midiIn').onchange=e=>setMidiInput(e.target.value);
+  $('#midiCh').onchange=e=>{MIDIST.ch=+e.target.value||0;localStorage.setItem('ks_midi_ch',String(MIDIST.ch));toast(MIDIST.ch?`🎹 Ouvindo só o canal ${MIDIST.ch}`:'🎹 Ouvindo todos os canais');};
+  $('#midiRetry').onclick=()=>{toast('Procurando teclado MIDI…',1500);initMIDI().then(()=>{if(CONN.open)connStatus();});};
+  fillMidiSelects();
+  if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){
+    navigator.mediaDevices.enumerateDevices().then(ds=>{CONN.devKey=ds.filter(d=>d.kind==='audiooutput').map(d=>d.deviceId).sort().join('|');}).catch(()=>{});
+    navigator.mediaDevices.addEventListener('devicechange',()=>{clearTimeout(CONN.devT);CONN.devT=setTimeout(onDeviceChange,400);}); // o Windows dispara vários eventos por troca
+  }
 }
 
 /* ============================== PAD CONTÍNUO ============================== */
@@ -1285,40 +1328,102 @@ function panic(){
 }
 
 /* ============================== MIDI ============================== */
+const MIDIST={pref:localStorage.getItem('ks_midi_in')||'all',prefName:localStorage.getItem('ks_midi_in_name')||'',sel:'all',ch:clamp(+localStorage.getItem('ks_midi_ch')||0,0,16),err:'',clk:0,known:new Map(),stT:0,busy:false,led:null,rh:0,panicT:0};
+const midiInputs=()=>midiAccess?[...midiAccess.inputs.values()].filter(i=>i.state!=='disconnected'):[];
+// handler único para todas as entradas: clock/active sensing (0xF8–0xFF) saem logo na 1ª comparação
+function midiHandler(e){
+  const d=e.data,st=d[0];if(st>=0xF0){MIDIST.clk++;return;}
+  if(MIDIST.sel!=='all'){const src=e.currentTarget||e.target;if(src&&src.id!==MIDIST.sel)return;}
+  if(MIDIST.ch&&(st&15)!==MIDIST.ch-1)return;
+  onMidi(d);
+}
 async function initMIDI(){
   const sel=$('#midiIn');
-  if(!navigator.requestMIDIAccess){sel.innerHTML='<option>Sem Web MIDI — use Chrome/Edge</option>';return;}
-  try{midiAccess=await navigator.requestMIDIAccess({sysex:false});}
-  catch(e){sel.innerHTML='<option>Permissão MIDI negada</option>';toast('Permita o acesso MIDI no navegador (ícone na barra de endereço)',5000);return;}
-  midiAccess.onstatechange=e=>{refreshMidi();if(e.port.type==='input')toast(`🎹 ${e.port.name} ${e.port.state==='connected'?'conectado':'desconectado'}`);};
+  if(!navigator.requestMIDIAccess){MIDIST.err='nomidi';sel.innerHTML='<option value="all">Sem Web MIDI — use Chrome/Edge</option>';fillMidiSelects();return;}
+  if(MIDIST.busy)return;MIDIST.busy=true;
+  const req=navigator.requestMIDIAccess({sysex:false}).then(midiReady,midiFail);
+  // alguns PCs demoram para abrir o MIDI (ou a pergunta de permissão fica aberta): não trava a tela de Conexões
+  await Promise.race([req,new Promise(r=>setTimeout(r,4000))]);
+}
+function midiFail(e){
+  const sel=$('#midiIn');
+  MIDIST.busy=false;MIDIST.err=e&&(e.name==='SecurityError'||e.name==='NotAllowedError')?'denied':'fail';
+  sel.innerHTML=`<option value="all">${MIDIST.err==='denied'?'Permissão MIDI negada':'MIDI indisponível'}</option>`;fillMidiSelects();
+  toast(MIDIST.err==='denied'?'MIDI bloqueado: libere em Configurações do site → Dispositivos MIDI (veja 🔌 Conexões)':'Não foi possível abrir o MIDI: '+(e&&e.message||e),6000);
+  if(ctx)connStatus();
+}
+function midiReady(acc){
+  MIDIST.busy=false;MIDIST.err='';
+  // novo acesso (botão Procurar): solta o antigo para não tocar nota em dobro
+  if(midiAccess&&midiAccess!==acc){midiAccess.onstatechange=null;for(const i of midiAccess.inputs.values())i.onmidimessage=null;}
+  midiAccess=acc;
+  midiAccess.onstatechange=e=>{if(!e.port||e.port.type!=='input')return;clearTimeout(MIDIST.stT);MIDIST.stT=setTimeout(midiDiff,150);};
+  MIDIST.known=new Map(midiInputs().map(i=>[i.id,i.name]));
   refreshMidi();
 }
+// compara entradas antes/depois: um aviso por mudança (o Chrome dispara vários eventos por porta)
+function midiDiff(){
+  if(!midiAccess)return;
+  const now=new Map(midiInputs().map(i=>[i.id,i.name]));
+  const add=[...now].filter(([id])=>!MIDIST.known.has(id)).map(x=>x[1]),rem=[...MIDIST.known].filter(([id])=>!now.has(id)).map(x=>x[1]);
+  MIDIST.known=now;
+  if(rem.length){releaseAllLive();toast(`🎹 ${rem.join(', ')} desconectado`,3500);}
+  if(add.length)toast(`🎹 ${add.join(', ')} conectado${rem.length?' · '+rem.join(', ')+' desconectado':''}`,3500);
+  refreshMidi();
+}
+function releaseAllLive(){if(!ctx)return;if(sustain)setSustain(false);[...held.keys()].forEach(liveOff);}
 function refreshMidi(){
-  const sel=$('#midiIn'),prev=sel.value,ins=[...midiAccess.inputs.values()];
-  sel.innerHTML=ins.length?`<option value="all">Todas as entradas MIDI (${ins.length})</option>`+ins.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join(''):'<option value="all">Nenhum teclado MIDI detectado</option>';
-  if([...sel.options].some(o=>o.value===prev))sel.value=prev;
-  ins.forEach(i=>i.onmidimessage=e=>{if(sel.value==='all'||sel.value===i.id)onMidi(e.data);});
+  if(!midiAccess)return;
+  // (re)liga TODAS as entradas a cada mudança: teclado religado volta a tocar sem recarregar
+  for(const i of midiAccess.inputs.values()){
+    if(i.state==='disconnected')continue;
+    i.onmidimessage=midiHandler;if(i.connection!=='open'&&i.open)i.open().catch(()=>{});
+  }
+  const ins=midiInputs();
+  let s='all';
+  if(MIDIST.pref!=='all'){const m=ins.find(i=>i.id===MIDIST.pref)||(MIDIST.prefName&&ins.find(i=>i.name===MIDIST.prefName));if(m)s=m.id;}
+  MIDIST.sel=s;fillMidiSelects();
   $('#midiLed').className='led'+(ins.length?' ok':'');if(ctx)connStatus();
+}
+function fillMidiSelects(){
+  const ins=midiInputs();
+  const opts=ins.length?`<option value="all">Todas as entradas MIDI (${ins.length})</option>`+ins.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join(''):`<option value="all">${MIDIST.err==='denied'?'Permissão MIDI negada':MIDIST.err==='nomidi'?'Sem Web MIDI — use Chrome/Edge':'Nenhum teclado MIDI detectado'}</option>`;
+  const h=$('#midiIn'),c=$('#connMidiIn');
+  if(midiAccess&&h&&h.innerHTML!==opts)h.innerHTML=opts;
+  if(c&&c.innerHTML!==opts)c.innerHTML=opts;
+  for(const x of[h,c])if(x&&midiAccess&&[...x.options].some(o=>o.value===MIDIST.sel))x.value=MIDIST.sel;
+  const ch=$('#midiCh');
+  if(ch){if(!ch.options.length)ch.innerHTML='<option value="0">Todos</option>'+Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');ch.value=String(MIDIST.ch);}
+}
+function setMidiInput(v){
+  const i=midiInputs().find(x=>x.id===v);
+  MIDIST.pref=i?v:'all';MIDIST.prefName=i?i.name:'';MIDIST.sel=MIDIST.pref;
+  if(i){localStorage.setItem('ks_midi_in',v);localStorage.setItem('ks_midi_in_name',i.name);}else{localStorage.removeItem('ks_midi_in');localStorage.removeItem('ks_midi_in_name');}
+  releaseAllLive();fillMidiSelects();toast(i?'🎹 Ouvindo só: '+i.name:'🎹 Ouvindo todas as entradas MIDI');
 }
 let ledT=0;
 function onMidi(d){
-  const st=d[0],cmd=st&0xf0,a=d[1],b=d[2];if(st>=0xF0)return;
+  const st=d[0];if(st>=0xF0)return; // clock, start/stop, active sensing, sysex: ignorados
+  const cmd=st&0xf0,a=d[1],b=d[2];
   connMidiLog(d);
-  const led=$('#midiLed');led.classList.add('hit');clearTimeout(ledT);ledT=setTimeout(()=>led.classList.remove('hit'),60);
+  const led=MIDIST.led||(MIDIST.led=$('#midiLed'));led.classList.add('hit');clearTimeout(ledT);ledT=setTimeout(()=>led.classList.remove('hit'),60);
+  if(!ctx||!E)return;
   if(cmd===0x90&&b>0)liveOn(a,b);
   else if(cmd===0x80||(cmd===0x90&&b===0))liveOff(a);
   else if(cmd===0xB0){
     const tr=curTrack();
-    if(a===64)setSustain(b>=64);
+    if(a===64){const on=b>=64;if(on!==sustain)setSustain(on);} // pedal contínuo manda muitos valores: só muda no limite
     else if(a===1){$('#modLbl').textContent=b;targetTracks().forEach(t=>{const ch=ensureChannel(E,t);ch.lfoG.gain.setTargetAtTime(b/127*45,ctx.currentTime,.02);});}
-    else if(a===7&&tr){tr.vol=b/127;updateChannel(E,tr);renderHeads();}
+    else if(a===7&&tr){tr.vol=b/127;updateChannel(E,tr);if(!MIDIST.rh)MIDIST.rh=requestAnimationFrame(()=>{MIDIST.rh=0;renderHeads();});}
     else if(a===11){targetTracks().forEach(t=>{t._expr=b/127;updateChannel(E,t);});}
     else if(a===10&&tr){tr.pan=(b-64)/64;updateChannel(E,tr);}
     else if(a===91&&tr){tr.rev=b/127;updateChannel(E,tr);}
-    else if(a===120||a===123)panic();
+    else if(a===123)releaseAllLive(); // All Notes Off: solta as notas (sem cortar o som)
+    else if(a===120){const t=performance.now();if(t-MIDIST.panicT>800){MIDIST.panicT=t;panic();}} // All Sound Off (vem em 16 canais: 1 só pânico)
+    else if(a===121){if(sustain)setSustain(false);if(curBend)applyBend(0);$('#modLbl').textContent=0;targetTracks().forEach(t=>{t._expr=1;updateChannel(E,t);const ch=ensureChannel(E,t);ch.lfoG.gain.setTargetAtTime(0,ctx.currentTime,.02);});}
   }
   else if(cmd===0xE0)applyBend((((b<<7)|a)-8192)/8192*200);
-  else if(cmd===0xC0){const tr=curTrack(),l=actLayer(tr);if(l){const bank=l.inst.type==='sf'?l.inst.bank:'MusyngKite';assignInst(tr,{type:'sf',bank,name:GM[a]});}}
+  else if(cmd===0xC0){const tr=curTrack(),l=actLayer(tr);if(l&&GM[a]){const bank=l.inst.type==='sf'?l.inst.bank:'MusyngKite';assignInst(tr,{type:'sf',bank,name:GM[a]});}}
 }
 
 /* ============================== BIBLIOTECA ============================== */
