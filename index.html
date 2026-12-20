@@ -450,12 +450,7 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
     <div class="crow"><select id="outSel"></select><button id="outNames" title="O navegador só mostra os nomes depois de uma permissão">Mostrar nomes</button></div>
     <div class="crow"><button id="tL">◀ Testar ESQ.</button><button id="tR">Testar DIR. ▶</button><button id="tB">🔔 Testar acorde</button><div class="cmeter"><div id="outMeter"></div></div></div>
     <div class="cinfo" id="outInfo"></div>
-    <div style="margin-top:10px;font-size:12px;font-weight:700">⏱ Latência / estabilidade do áudio</div>
-    <div class="amode" id="aMode">
-      <button data-m="low"><b>⚡ Rápida</b><small>Menor atraso. Pode estalar em PC/celular mais fraco.</small></button>
-      <button data-m="bal"><b>🎹 Equilibrada</b><small>Recomendado para tocar ao vivo. Quase sem atraso e sem estalos.</small></button>
-      <button data-m="safe"><b>🛡 Anti-estalos</b><small>Para culto/show em aparelho fraco: zero estalo, um pouco mais de atraso.</small></button>
-    </div>
+    <div class="hint" style="margin:10px 0 4px">⏱ <b>Modo Palco:</b> latência mínima que o aparelho permite + proteção anti-estalos (limite de notas no pedal e processamento leve por nota). Feito para ligação toda em cabo.</div>
     <div class="crow"><span style="font-size:12px;color:var(--dim)">Taxa de amostragem:</span><select id="aRate" style="flex:0 1 220px;min-width:0"><option value="0">Automática (a da placa)</option><option value="44100">44,1 kHz</option><option value="48000">48 kHz</option></select><button id="aApply" style="display:none;background:var(--acc);color:#111;border:0;font-weight:700">Aplicar (reinicia o áudio)</button></div>
     <div class="chint" id="outHint"></div>
   </div>
@@ -720,12 +715,11 @@ function sampleVoice(c,dest,inst,n,vel,t,bend,tr,mod){
   let k=n;if(!inst.buffers[k]){let best=null;for(const x of inst.keys)if(best==null||Math.abs(x-n)<Math.abs(best-n))best=x;k=best;}
   if(k==null)return null;
   const src=c.createBufferSource();src.buffer=inst.buffers[k];const base=(n-k)*100;src.detune.value=base+bend;
-  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(20000,900+Math.pow(vel,1.4)*19000);lp.Q.value=.3;
   const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel*.95,t+.003+(tr.atk||0));
-  src.connect(lp).connect(g).connect(dest);src.start(t);
+  src.connect(g).connect(dest);src.start(t);
   const params=[[src.detune,base]];hookMod(mod,params,src);
   const rel=tr.rel>0?tr.rel:inst.rel;
-  return{params,stop(t2,fast){const r=fast||rel;releaseGain(c,g,t2,r);try{src.stop(Math.max(t2,t)+r*5+.05);}catch(e){}}};
+  return{params,stop(t2,fast){const r=fast||rel;releaseGain(c,g,t2,r);try{src.stop(Math.max(t2,t)+r*3.5+.05);}catch(e){}}};
 }
 function synthVoice(c,dest,p,n,vel,t,bend,tr,mod){
   const f=440*Math.pow(2,(n-69)/12);
@@ -755,7 +749,7 @@ function synthVoice(c,dest,p,n,vel,t,bend,tr,mod){
   if(p.air&&NOISE){const ns=c.createBufferSource();ns.buffer=NOISE;ns.loop=true;ns.loopStart=Math.random();const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=p.air.f;bp.Q.value=.8;const ag=c.createGain();ag.gain.value=p.air.g;ns.connect(bp).connect(ag).connect(post);srcs.push(ns);}
   srcs.forEach(s=>s.start(t));hookMod(mod,params,srcs[srcs.length-1]);
   const rel=tr.rel>0?tr.rel:p.r;
-  return{params,stop(t2,fast){const r=fast||rel;releaseGain(c,out,t2,r);const end=Math.max(t2,t)+r*5+.05;srcs.forEach(s=>{try{s.stop(end)}catch(e){}});}};
+  return{params,stop(t2,fast){const r=fast||rel;releaseGain(c,out,t2,r);const end=Math.max(t2,t)+r*3.5+.05;srcs.forEach(s=>{try{s.stop(end)}catch(e){}});}};
 }
 function drumVoice(c,dest,n,vel,t){
   const out=c.createGain();out.gain.value=vel*.9;out.connect(dest);
@@ -938,13 +932,12 @@ function zoneVoice(c,dest,rec,n,vr,vel,t,bend,tr,mod){
     const g=c.createGain(),amp=amp0*Math.pow(10,-(z.att||0)/20)*(rec.gain||1);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.003+(z.atk||0)+(tr.atk||0));
     let node=src;
-    if(!rec.multiVel){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(20000,1500+Math.pow(vel,1.4)*18500);node.connect(lp);node=lp;}
     if(z.pan){const pn=c.createStereoPanner();pn.pan.value=z.pan;node.connect(pn);node=pn;}
     node.connect(g).connect(dest);src.start(t,z.offset||0);
     parts.push({src,g,rel:tr.rel>0?tr.rel:z.rel});
   }
   if(!parts.length)return null;hookMod(mod,params,parts[0].src);
-  return{params,stop(t2,fast){parts.forEach(p=>{const r=fast||p.rel;releaseGain(c,p.g,t2,r);try{p.src.stop(Math.max(t2,t)+r*5+.05);}catch(e){}});}};
+  return{params,stop(t2,fast){parts.forEach(p=>{const r=fast||p.rel;releaseGain(c,p.g,t2,r);try{p.src.stop(Math.max(t2,t)+r*3.5+.05);}catch(e){}});}};
 }
 // ---------- importação ----------
 const relPath=f=>f.ksPath||f.webkitRelativePath||f.name;
@@ -1069,9 +1062,8 @@ function wireApp(){
 }
 
 /* ============================== AJUSTES DE ÁUDIO (latência) ============================== */
-const AMODES={low:{hint:'interactive',maxn:24},bal:{hint:.02,maxn:32},safe:{hint:.05,maxn:40}};
-const AUD=Object.assign({mode:'bal',sr:0},JSON.parse(localStorage.getItem('ks_audio')||'{}'));
-if(!AMODES[AUD.mode])AUD.mode='bal';
+const AMODES={palco:{hint:'interactive',maxn:24}};
+const AUD=Object.assign({sr:0},JSON.parse(localStorage.getItem('ks_audio')||'{}'));AUD.mode='palco';
 function makeContext(){
   const o={latencyHint:AMODES[AUD.mode].hint};if(AUD.sr)o.sampleRate=AUD.sr;
   const sink=localStorage.getItem('ks_out');
@@ -1079,11 +1071,9 @@ function makeContext(){
   try{return new AudioContext(o);}catch(e){delete o.sinkId;try{return new AudioContext(o);}catch(e2){return new AudioContext({latencyHint:'interactive'});}}
 }
 function renderAMode(){
-  $('#aMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===AUD.mode));
   $('#aRate').value=String(AUD.sr||0);
 }
 function wireAMode(){
-  $('#aMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;AUD.mode=b.dataset.m;renderAMode();restartAudio();};
   $('#aRate').onchange=e=>{AUD.sr=+e.target.value;restartAudio();};
 }
 // recria o motor de áudio sem recarregar a página (os sons já carregados continuam)
@@ -1147,7 +1137,7 @@ function connStatus(){
   set('ckNote',CONN.noteOk?1:0,CONN.noteOk?'Teclado respondendo':'Toque uma tecla');
   const lat=ctx?Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000):0;
   $('#outInfo').textContent=ctx?`Taxa: ${(ctx.sampleRate/1000).toFixed(1)} kHz · Latência: ~${lat} ms · Estado: ${ctx.state}`:'';
-  $('#outHint').innerHTML=!canSink()?'Este navegador usa a saída padrão do aparelho. <b>No Android</b>, ao conectar uma interface USB o som passa a sair por ela automaticamente. No PC, deixe a interface como saída padrão do Windows (ícone de som).':lat>60?'Latência alta: use o driver da interface, feche outros apps de áudio e deixe a interface como saída padrão do Windows.':'Escolha a placa na lista e toque os testes: o som deve chegar na mesa (ESQ. só no canal esquerdo, DIR. só no direito). Se estalar, use <b>Equilibrada</b> ou <b>Anti-estalos</b>.';
+  $('#outHint').innerHTML=!canSink()?'Este navegador usa a saída padrão do aparelho. <b>No Android</b>, ao conectar uma interface USB o som passa a sair por ela automaticamente. No PC, deixe a interface como saída padrão do Windows (ícone de som).':lat>60?'Latência alta: use o driver da interface, feche outros apps de áudio e deixe a interface como saída padrão do Windows.':'Escolha a placa na lista e toque os testes: o som deve chegar na mesa (ESQ. só no canal esquerdo, DIR. só no direito).';
   $('#midiDevs').innerHTML=ins.length?ins.map(i=>`🟢 ${esc(i.name)}${i.manufacturer?' · '+esc(i.manufacturer):''}`).join('<br>'):(navigator.requestMIDIAccess?'🔴 Nenhum teclado MIDI detectado':'🔴 Este navegador não tem Web MIDI — use Chrome ou Edge');
   $('#connSum').textContent=run&&ins.length&&CONN.noteOk?'✔ Tudo conectado':'';
   $('#bConn').className=run&&ins.length?'ok':'warn';
