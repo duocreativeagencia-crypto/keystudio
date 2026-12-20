@@ -1,5 +1,5 @@
 // KeyStudio service worker: app funciona offline; sons ficam guardados depois de usados/baixados
-const V='ks-app-v2',SONS='ks-sons';
+const V='ks-app-v3',SONS='ks-sons';
 const SHELL=['./','index.html','manifest.json','icons/icon-192.png','icons/icon-512.png','sons/pacotes/index.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!==SONS).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
