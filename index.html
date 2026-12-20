@@ -659,6 +659,8 @@ const SYNTHS={
  'FM Marimba':{cat:'E-Pianos FM',fm:{ratio:4,index:2,decay:.08,sus:0},cut:9000,a:.001,d:.5,s:0,r:.3,g:.5},
 };
 const PADS=Object.keys(SYNTHS).filter(k=>SYNTHS[k].cat===PADCAT);
+// volume dos pads equilibrado (medido): todos no mesmo nível, ~6–10 dB acima de antes
+const PAD_DB={'Pad Ambiente Aéreo':2,'Pad Analógico Grande':7.5,'Pad Aurora':12,'Pad Brilhante':12,'Pad Celestial':4,'Pad Coral Sintético':9.5,'Pad Cordas Lush':11.5,'Pad Cristal':8.5,'Pad Escuro Profundo':6.5,'Pad Evolutivo':10.5,'Pad Halo':7,'Pad Juno Analógico':6,'Pad Louvor Quente':10,'Pad Louvor Shimmer':8,'Pad Noite':3,'Pad Pulsante':12,'Pad Solina Strings':10,'Pad Sub Cinemático':2,'Pad Sweep':10,'Pad Vidro':4.5};for(const k in PAD_DB)if(SYNTHS[k])SYNTHS[k].ng=Math.pow(10,PAD_DB[k]/20);
 const sf=(name,bank='MusyngKite')=>({type:'sf',bank,name}),sy=name=>({type:'synth',name});
 const L=(inst,o={})=>Object.assign({inst,vol:.8,transpose:0,lo:21,hi:108,pan:0,on:true},o);
 const HASP=id=>(window.KS_PACKS||[]).some(p=>p.id===id);
@@ -757,6 +759,10 @@ function buildEngine(c,live){
 // início real do som no sample (pula o silêncio/atraso do encoder). Só olha os primeiros 150 ms.
 function onsetOf(buf){if(!buf)return 0;const d=buf.getChannelData(0),sr=buf.sampleRate,lim=Math.min(d.length,Math.floor(sr*.15));let pk=0;for(let i=0;i<lim;i++){const a=Math.abs(d[i]);if(a>pk)pk=a;}
   if(pk<1e-4)return 0;const th=pk*.004;let i=0;while(i<lim&&Math.abs(d[i])<th)i++;return Math.max(0,(i-Math.floor(sr*.0005))/sr);}
+// sons contínuos (pads/cordas/coral) vêm muito baixos nos bancos: normaliza pelo nível médio do sample do meio
+function sustainDb(b){if(!b)return -99;const d=b.getChannelData(0),sr=b.sampleRate,a=Math.floor(sr*.3),e=Math.min(d.length,Math.floor(sr*1.3));if(e-a<sr*.2)return -99;let s=0;for(let i=a;i<e;i++)s+=d[i]*d[i];return 10*Math.log10(s/(e-a));}
+function padNorm(buf){const db=sustainDb(buf);if(db<-80)return 1;return Math.min(4,Math.max(1,Math.pow(10,(-20-db)/20)));}
+const SUST_GM=i=>(i>=48&&i<=54)||(i>=88&&i<=95);
 function softClipCurve(){if(softClipCurve.c)return softClipCurve.c;const N=4097,k=new Float32Array(N);for(let i=0;i<N;i++){const x=i/(N-1)*2-1,a=Math.abs(x);k[i]=a<=.8?x:Math.sign(x)*(.8+.2*Math.tanh((a-.8)/.2));}return softClipCurve.c=k;}
 // só agenda automação quando o valor muda (CC11/CC7 em rajada não enchem a thread de áudio de eventos)
 function setP(E,p,v){if(E.live){if(p._v===v)return;p._v=v;p.setTargetAtTime(v,E.ctx.currentTime,.015);}else p.value=v;}
@@ -813,7 +819,7 @@ async function fetchSF(bank,name){
 function loadInst(i){
   const k=instKey(i);const hit=instCache.get(k);if(hit){hit.used=Date.now();return hit.promise;}
   const rec={kind:i.type,ready:false,buffers:{},keys:[],params:null,rel:.3,used:Date.now()};instCache.set(k,rec);
-  if(i.type==='pack'||i.type==='user'){rec.kind='zones';rec.promise=zonesFor(i).then(z=>{if(!z.length)throw new Error('nenhum sample utilizável');for(const zz of z)if(!zz.offset&&!zz.loop)zz.offset=onsetOf(zz.buf);rec.zones=z;rec.multiVel=new Set(z.map(x=>x.vlo)).size>1;rec.ready=true;evictCache();return rec;}).catch(e=>{instCache.delete(k);throw e;});return rec.promise;}
+  if(i.type==='pack'||i.type==='user'){rec.kind='zones';rec.promise=zonesFor(i).then(z=>{if(!z.length)throw new Error('nenhum sample utilizável');for(const zz of z)if(!zz.offset&&!zz.loop)zz.offset=onsetOf(zz.buf);rec.zones=z;if(i.type==='user'){const x=userOf(i.name);if(x&&['pad','str','voz'].includes(userCat(x.u,x.p))){const mz=z.reduce((a,b)=>Math.abs(b.root-60)<Math.abs(a.root-60)?b:a);rec.gain=padNorm(mz.buf);}}rec.multiVel=new Set(z.map(x=>x.vlo)).size>1;rec.ready=true;evictCache();return rec;}).catch(e=>{instCache.delete(k);throw e;});return rec.promise;}
   if(i.type!=='sf'){rec.params=i.type==='synth'?(SYNTHS[i.name]||SYNTHS['Pad Louvor Quente']):null;rec.ready=true;rec.promise=Promise.resolve(rec);return rec.promise;}
   const gi=GM.indexOf(i.name);rec.rel=CAT_REL[gi>>3]??.3;
   sfQueue=sfQueue.catch(()=>{}).then(()=>fetchSF(i.bank,i.name));
@@ -823,7 +829,7 @@ function loadInst(i){
       const bin=atob(data[kn].split(',')[1]);const u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);
       try{rec.buffers[m]=await ctx.decodeAudioData(u.buffer);}catch(e){}
     }));
-    rec.keys=Object.keys(rec.buffers).map(Number).sort((a,b)=>a-b);rec.onset={};for(const k2 of rec.keys)rec.onset[k2]=onsetOf(rec.buffers[k2]);
+    rec.keys=Object.keys(rec.buffers).map(Number).sort((a,b)=>a-b);rec.onset={};for(const k2 of rec.keys)rec.onset[k2]=onsetOf(rec.buffers[k2]);if(SUST_GM(GM.indexOf(i.name)))rec.gain=padNorm(rec.buffers[rec.keys.reduce((a,b)=>Math.abs(b-60)<Math.abs(a-60)?b:a)]);
     if(!rec.keys.length)throw new Error('falha ao decodificar');
     rec.ready=true;evictCache();return rec;
   }).catch(e=>{instCache.delete(k);throw e;});
@@ -898,7 +904,7 @@ function sampleVoice(c,dest,inst,n,vel,t,bend,tr,mod){
   let k=n;if(!inst.buffers[k]){let best=null;for(const x of inst.keys)if(best==null||Math.abs(x-n)<Math.abs(best-n))best=x;k=best;}
   if(k==null)return null;
   const src=c.createBufferSource();src.buffer=inst.buffers[k];const base=(n-k)*100;src.detune.value=base+bend;
-  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel*.95,t+.0015+(tr.atk||0));
+  const g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel*.95*(inst.gain||1),t+.0015+(tr.atk||0));
   src.connect(g).connect(dest);src.start(t,(inst.onset&&inst.onset[k])||0);
   const params=[[src.detune,base]],links=[];if(mod)for(const[p]of params){mod.connect(p);links.push([mod,p]);}
   const rel=tr.rel>0?tr.rel:inst.rel;
@@ -915,7 +921,7 @@ function synthVoice(c,dest,p,n,vel,t,bend,tr,mod){
   let post=filt;const srcs=[],params=[],links=[];const link=(a,prm)=>{a.connect(prm);links.push([a,prm]);};
   if(p.trem){const tg=c.createGain();tg.gain.value=1-p.trem.depth/2;link(sharedLfo(c,p.trem.rate,p.trem.depth/2),tg.gain);filt.connect(tg);post=tg;}
   post.connect(out);out.connect(dest);
-  const a=Math.max(.004,(tr.atk||0)+p.a),peak=vel*(p.g||.3),g=out.gain;
+  const a=Math.max(.004,(tr.atk||0)+p.a),peak=vel*(p.g||.3)*(p.ng||1),g=out.gain;
   g.setValueAtTime(0,t);g.linearRampToValueAtTime(peak,t+a);g.setTargetAtTime(peak*p.s,t+a,Math.max(.01,p.d/3));
   const mk=(type,freq,det)=>{const o=c.createOscillator();kr(o.detune);o.type=type;o.frequency.value=freq;o.detune.value=det+bend;params.push([o.detune,det]);srcs.push(o);return o;};
   const vib=p.vib?sharedLfo(c,p.vib.rate,p.vib.depth):null;
