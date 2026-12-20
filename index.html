@@ -65,7 +65,7 @@ aside{background:var(--panel);min-height:0;display:flex;flex-direction:column}
 .item.inl{border-left-color:#7a5536}
 .item.cur{background:#2d2218;border-left-color:var(--acc);color:#fff}
 .item .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.item .bk{font-size:9.5px;color:var(--dim);background:#0f1114;border-radius:3px;padding:1px 4px}
+.item .src{font-size:9.5px;color:var(--dim);background:#0f1114;border-radius:3px;padding:1px 5px;white-space:nowrap;flex:none}
 .item .add{width:22px;height:22px;display:grid;place-items:center;border-radius:5px;color:var(--acc);border:1px solid #4a3523;font-size:14px;opacity:.5}
 .item:hover .add{opacity:1}.item .add:hover{background:var(--acc);color:#111}
 .item .st{color:#444;font-size:13px}.item .st.on{color:#facc15}.item .st:hover{color:#facc15}
@@ -206,11 +206,35 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
 .amode button small{display:block;color:var(--dim);font-size:10.5px;margin-top:2px}
 .amode button.on{border-color:var(--acc);background:#2a1d13}
 .catgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
-.catcard{background:#14171b;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;text-align:left;font-size:13px;font-weight:600;color:var(--txt);white-space:normal}
-.catcard:hover{border-color:var(--acc)}
+.catcard{background:#14171b;border:1px solid var(--line);border-radius:10px;padding:9px 10px;cursor:pointer;text-align:left;font-size:13px;font-weight:600;color:var(--text);white-space:normal;display:flex;align-items:center;gap:8px;min-height:56px;line-height:1.25}
+.catcard:hover,.catcard.kf{border-color:var(--acc)}
+.catcard .ci{font-size:20px;flex:none;width:24px;text-align:center}
+.catcard .cn{flex:1;min-width:0}
 .catcard small{display:block;color:var(--dim);font-weight:400;font-size:11px;margin-top:2px}
-.catback{padding:8px 10px;font-size:12px;font-weight:700;color:var(--acc);cursor:pointer;border-bottom:1px solid #22262c;position:sticky;top:0;background:var(--panel);z-index:2}
+.catcard small b{color:#7fd59a;font-weight:600}
+.catcard.quick{background:#1b1712;border-color:#4a3523}
+.catopt{display:flex;align-items:center;gap:7px;padding:4px 12px 10px;color:var(--dim);font-size:12px;cursor:pointer}
+.catback{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #22262c;position:sticky;top:0;background:var(--panel);z-index:2}
+.catback button{color:var(--acc);font-weight:700;font-size:12.5px;padding:6px 10px;border-color:#4a3523;flex:none}
+.catback b{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catback small{color:var(--dim);font-size:11px}
+#libList .catback~.cat{top:43px}
+.cat .n{float:right;font-weight:400;color:#6b7380;letter-spacing:0}
+.libinfo:not(:empty){padding:6px 10px 2px;color:var(--dim);font-size:11.5px}
+.libempty{padding:16px;color:var(--dim);line-height:1.6;font-size:13px}
+#libList:focus{outline:0}
+.item.kf{outline:2px solid var(--acc);outline-offset:-2px}
+.item .src.pack{color:#facc15;background:#2a2310}.item .src.user{color:#7fd59a;background:#132219}.item .src.synth{color:#8ab4ff;background:#141c2b}
 .item .ed{opacity:.6;cursor:pointer;padding:0 4px;font-size:12px}.item .ed:hover{opacity:1}
+#catModal .mcard{width:min(560px,94vw);max-height:92vh;overflow-y:auto;padding:18px 16px}
+#catModal .cm-t{color:var(--dim);font-size:12.5px;margin-bottom:10px;word-break:break-word}
+#catModal .cm-l{display:block;font-size:12px;color:var(--dim);margin:6px 0 5px}
+#catModal input{display:block;width:100%;margin-top:4px;padding:9px 10px;font-size:15px}
+.catpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px;margin-bottom:12px}
+.catpick button{text-align:left;padding:11px 10px;font-size:13px;white-space:normal;border-radius:9px;min-height:44px}
+.catpick button.on{border-color:var(--acc);background:#2a1d13;color:#fff;box-shadow:0 0 0 2px #ff8a3d44}
+.cm-foot{display:flex;justify-content:flex-end;gap:8px}.cm-foot button{padding:10px 16px}
+.cm-foot .pri{background:var(--acc);color:#111;border:0;font-weight:700}
 .impq{border:1px solid var(--line);border-radius:8px;max-height:30vh;overflow:auto;margin:4px 0 10px}
 .impq div{display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid #22262c;font-size:12.5px}
 .impq div span{flex:1}.impq div b{cursor:pointer;color:var(--dim)}
@@ -268,6 +292,10 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
   #libClose{display:inline-block}
   .item{padding:10px 8px 10px 14px;font-size:14px}
   .item .add{width:30px;height:30px;opacity:1;font-size:17px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs button{flex:none;padding:7px 11px;font-size:12px}
+  .item .ed,.item .del{font-size:16px;padding:6px 7px}.item .st{font-size:17px;padding:4px}
+  .catback button{padding:9px 12px}#libList .catback~.cat{top:49px}
+  .catcard{min-height:62px}
   #stage{padding:10px 10px 16px}
   .st-title input{font-size:17px;min-width:0;width:100%;flex-basis:100%}
   .st-title button{flex:1;padding:9px 6px}
@@ -1428,64 +1456,143 @@ function onMidi(d){
 
 /* ============================== BIBLIOTECA ============================== */
 let LIB=[],visibleLib=[];const collapsed=new Set();
+let libAllBanks=localStorage.getItem('ks_libbanks')==='1'; // mostrar FluidR3/FatBoy nas categorias
 const UCATS=[['piano','🎹 Pianos'],['ep','🎛 Pianos Elétricos & Clavs'],['org','⛪ Órgãos & Acordeões'],['pad','🌊 Pads & Ambiente'],['str','🎻 Cordas & Orquestra'],['voz','🎤 Coral & Vozes'],['syn','🔊 Synths & Leads'],['bass','🎸 Baixos'],['gtr','🪕 Violões & Guitarras'],['brass','🎺 Metais & Sopros'],['mal','🔔 Mallets & Sinos'],['drum','🥁 Bateria & Percussão'],['eth','🌍 Étnicos'],['fx','✨ Efeitos & Texturas'],['out','📦 Outros']];
-const UCAT_NAME=Object.fromEntries(UCATS);
-function gmCat(i){if(i<=3)return'piano';if(i<=7)return'ep';if(i>=52&&i<=54)return'voz';if(i===55)return'fx';return['','mal','org','gtr','bass','str','str','brass','brass','brass','syn','pad','fx','eth','drum','fx'][i>>3];}
+const UCAT_NAME=Object.fromEntries(UCATS),UCAT_IDX=Object.fromEntries(UCATS.map(([k],i)=>[k,i]));
+// GM 0-127 → categoria (exceções ao bloco de 8)
+const GM_OVR={2:'ep',6:'piano',22:'brass',55:'fx',97:'pad',99:'pad',108:'mal',112:'mal',114:'mal',119:'fx'};
+function gmCat(i){if(i in GM_OVR)return GM_OVR[i];if(i<=3)return'piano';if(i<=7)return'ep';if(i>=52&&i<=54)return'voz';return['','mal','org','gtr','bass','str','str','brass','brass','brass','syn','pad','fx','eth','drum','fx'][i>>3];}
 const SYNCAT={[PADCAT]:'pad','E-Pianos FM':'ep','Synth Bass':'bass','Synth Leads & Polys':'syn','Órgãos (motor)':'org','Baterias':'drum'};
-const CAT_RULES=[['drum',/drum|bateria|\bkit\b|snare|kick|hi-?hat|cajon|conga|bongo|percuss|tambor|pandeiro/],['ep',/rhodes|wurli|e-?piano|epiano|electric ?piano|piano ?el[eé]tric|\bep\b|\bdx|fm ?piano|clav|suitcase|mark ?i|stage ?piano/],['org',/organ|org[aã]o|hammond|\bb-?3\b|leslie|drawbar|accordion|acorde[oã]n|sanfona|harmonium/],['piano',/piano|grand|upright|steinway|bosendorfer|yamaha ?c\d|\bcp ?\d|salamander/],['pad',/\bpad|ambient|ambiente|atmos|texture|textura|swell|drone|shimmer|worship|louvor/],['voz',/choir|coral|voice|vox|\bvoz|aah|ooh/],['str',/string|cordas|violin|viola|cello|contrabaixo ?ac|orchestr|orquestra|ensemble|harp|harpa/],['bass',/bass|baixo|\bsub\b/],['gtr',/guitar|guitarra|viol[aã]o|nylon|steel|ukulele|cavaco/],['brass',/brass|trumpet|trompete|sax|horn|trombone|flute|flauta|clarinet|oboe|metais|sopro|tuba|gaita/],['mal',/bell|sino|vibra|marimba|xylo|glock|celesta|music ?box|kalimba|mallet|chime/],['syn',/synth|lead|\bsaw|square|poly|arp|pluck|analog|moog|juno|jupiter|virus/],['eth',/sitar|koto|shamisen|bagpipe|ethnic|[eé]tnic|shakuhachi|erhu/],['fx',/\bfx|sfx|efeito|riser|impact|\bhit\b|noise/]];
-function guessCat(txt){const t=String(txt).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');for(const[c,re]of CAT_RULES)if(re.test(t)||re.test(String(txt).toLowerCase()))return c;return'out';}
-function userCat(u,p){return u.cat||guessCat((u.path||'')+' '+u.name+' '+(p?p.name:''));}
+const SYN_OVR={'FM Bell':'mal','FM Marimba':'mal'};
+// texto → minúsculas, sem acentos, camelCase/sinais viram espaço ("jRhodes3d_C4.wav" → "j rhodes3d c4 wav")
+const libNorm=s=>String(s==null?'':s).replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[_\-.\/\\()\[\]{}+,;:|#~'"]+/g,' ').replace(/\s+/g,' ').trim();
+// a ordem importa: exceções → bateria → EP (antes de piano) → órgão → baixo → pad (antes de piano/synth) → piano → … → palavras "fracas" de pad no fim
+const CAT_RULES=[
+ ['mal',/\bsteel ?(?:drums?|pan)\b/],['gtr',/\bviola caipira\b/],['bass',/\b(?:synth|sub|808|moog|reese|acid) ?bass|\bbass ?(?:808|synth)\b/],
+ ['drum',/\b(drums?|drumkit|bateria|kit|snare|caixa clara|kick|bumbo|hi ?hats?|cymbals?|pratos?|toms?|cajon|conga|bongo|percussion|percussao|tambor|tamborim|pandeiro|surdo|repique|timbal|shaker|clap|tabla|taiko|djembe|break ?beat|loops?|(?:tr )?(?:808|909|707)(?! ?bass))\b/],
+ ['ep',/\b(rhodes|wurli\w*|e ?pianos?|electric (?:pianos?|grand)|pianos? eletricos?|eletric piano|ep\d*|dx ?\d*|fm (?:e ?)?pianos?|clav\w*|suitcase|mark ?(?:i|ii|1|2|v)|mk ?(?:i|ii|1|2)|tines?|cp ?(?:70|80)|pianet|electro)\b/],
+ ['org',/\b(organs?|orgaos?|orgao|hammond|b ?3 organ|leslie|drawbars?|tonewheel|accordions?|acordeo\w*|sanfona|harmonium|farfisa|vox continental)\b/],
+ ['bass',/\b(\w*bass(?!oon)\w*|baixos?|contrabaixo|sub|fretless|808 ?bass|slap)\b/],
+ ['pad',/\b(pads?|swells?|drones?|shimmer|atmos\w*|ambien\w*|soundscapes?|evolv\w*|halo|warm pad)\b/],
+ ['piano',/\b(pianos?|grand|upright|steinway|bosendorfer|bechstein|fazioli|kawai|yamaha c ?\d|salamander|honky ?tonk|harpsichord|cravo|felt|una corda|keyscape|ivory)\b/],
+ ['voz',/\b(choirs?|coral|coro|voices?|vox|vozes|voz|vocals?|aahs?|oohs?|vocal pad|humming|soprano choir|gospel choir)\b/],
+ ['str',/\b(strings?|cordas?|violins?|violinos?|viola|violas|cellos?|celli|violoncelos?|contrabass|orch\w*|orquest\w*|sinfon\w*|symphon\w*|harps?|harpa|pizz\w*|legato|spiccato|staccato strings|tremolo|ensemble strings|timpani|tympani|solina)\b/],
+ ['gtr',/\b(guitars?|guitarras?|violao|violoes|nylon|steel guitar|acoustic steel|ukulele|cavaco\w*|banjo|mandolin\w*|bandolim|strat\w*|telecaster|les paul|overdrive\w*|distortion|caipira)\b/],
+ ['brass',/\b(brass|metais|trumpets?|trompetes?|trombones?|horns?|trompas?|sax\w*|tubas?|flugel\w*|cornets?|flutes?|flautas?|clarinets?|clarinetes?|oboes?|bassoons?|fagotes?|piccolo|flautim|recorder|harmonicas?|gaita|woodwinds?|sopros?|whistle|ocarina|pan ?flute)\b/],
+ ['mal',/\b(bells?|sinos?|vibra\w*|marimbas?|xylo\w*|xilofone|glock\w*|celesta|music ?box|caixinha de musica|kalimba|mallets?|chimes?|carrilhao|tubular|dulcimer|crystal)\b/],
+ ['syn',/\b(synth\w*|sintetizador\w*|sint|lead|leads|saw\w*|supersaw|square|poly\w*|arp\w*|pluck\w*|analog\w*|moog|juno|jupiter|virus|prophet|ob ?x\w*|trance|chip\w*|wavetable|seq)\b/],
+ ['eth',/\b(sitar|koto|shamisen|bagpipes?|gaita de foles?|ethnic|etnic\w*|world|shakuhachi|erhu|oud|bouzouki|berimbau|duduk|santoor|shanai|shehnai|fiddle|zampo\w*|kora)\b/],
+ ['fx',/\b(fx|sfx|efeitos?|riser|impacts?|hits?|noise|ruido|whoosh|rain|chuva|seashore|helicopter|applause|aplausos|birds?|reverse|scifi|goblins?)\b/],
+ ['pad',/\b(worship|louvor|adoracao|texture|textura|fundo|cinemati\w*|warm)\b/]
+];
+function guessCat(txt){const t=libNorm(txt);if(!t)return'out';for(const[c,re]of CAT_RULES)if(re.test(t))return c;return'out';}
+// nome primeiro; se não disser nada, usa o caminho/pasta do arquivo
+function userCat(u,p){if(u.cat)return u.cat;const g=guessCat(u.name+' '+(p?p.name:''));return g!=='out'?g:guessCat(u.path||'');}
+const LIB_SRC={pack:['pack','Premium'],user:['user','Meus'],synth:['synth','Synth']};
+const libSrc=it=>LIB_SRC[it.bank]||['bank',BANKS[it.bank]||it.bank];
 function buildLib(){
   LIB=[];
   for(const b of Object.keys(BANKS))GM.forEach((nm,i)=>LIB.push({key:`sf:${b}:${nm}`,inst:{type:'sf',bank:b,name:nm},label:pretty(nm),cat:CATS[i>>3],bank:b,uc:gmCat(i),rank:b==='MusyngKite'?3:9}));
-  for(const nm of Object.keys(SYNTHS))LIB.push({key:`synth:${nm}`,inst:{type:'synth',name:nm},label:nm,cat:SYNTHS[nm].cat,bank:'synth',uc:SYNCAT[SYNTHS[nm].cat]||'syn',rank:2});
+  for(const nm of Object.keys(SYNTHS))LIB.push({key:`synth:${nm}`,inst:{type:'synth',name:nm},label:nm,cat:SYNTHS[nm].cat,bank:'synth',uc:SYN_OVR[nm]||SYNCAT[SYNTHS[nm].cat]||guessCat(nm)||'syn',rank:2});
   LIB.push({key:'drums:',inst:{type:'drums',name:''},label:'Bateria Eletrônica (GM)',cat:'Baterias',bank:'synth',uc:'drum',rank:2});
   const PO=['Pianos Premium (offline)','Pianos Elétricos Premium (offline)','Órgãos Premium (offline)'];
-  for(const p of[...(window.KS_PACKS||[])].sort((a,b)=>(PO.indexOf(a.cat)+9)%9-(PO.indexOf(b.cat)+9)%9))LIB.push({key:'pack:'+p.id,inst:{type:'pack',name:p.id},label:p.name,cat:p.cat,bank:'pack',uc:/El[eé]tric/.test(p.cat)?'ep':/rg[aã]o/.test(p.cat)?'org':'piano',rank:0});
-  for(const u of USER)u.presets.forEach((p,j)=>{const uc=u.presets.length>1&&!u.cat?guessCat(p.name+' '+u.name):userCat(u,p);LIB.push({key:`user:${u.id}:${j}`,inst:{type:'user',name:`${u.id}:${j}`},label:u.presets.length>1?u.name+' — '+p.name:u.name,cat:UCAT_NAME[uc],bank:'user',uid:u.id,uc,rank:1});});
+  for(const p of[...(window.KS_PACKS||[])].sort((a,b)=>(PO.indexOf(a.cat)+9)%9-(PO.indexOf(b.cat)+9)%9)){const g=guessCat(p.name);LIB.push({key:'pack:'+p.id,inst:{type:'pack',name:p.id},label:p.name,cat:p.cat,bank:'pack',uc:/El[eé]tric/.test(p.cat)?'ep':/rg[aã]o/.test(p.cat)?'org':/Piano/.test(p.cat)?'piano':g,rank:0});}
+  for(const u of USER)u.presets.forEach((p,j)=>{const multi=u.presets.length>1,uc=p.cat||(multi&&!u.cat?(g=>g!=='out'?g:userCat(u,p))(guessCat(p.name+' '+u.name)):userCat(u,p));LIB.push({key:`user:${u.id}:${j}`,inst:{type:'user',name:`${u.id}:${j}`},label:multi?u.name+' — '+p.name:u.name,cat:UCAT_NAME[uc],bank:'user',uid:u.id,pj:j,uc,rank:1});});
+  for(const it of LIB)it.hay=' '+libNorm([it.label,it.cat===CATS[0]?'':it.cat,UCAT_NAME[it.uc],libSrc(it)[1],it.inst.name].join(' ').replace(/[^\p{L}\p{N}\s_\-.]/gu,' '))+' ';
 }
 function renderTabs(){
   const tabs=[['cats','📂 Categorias'],...((window.KS_PACKS||[]).length?[['pack','⭐ Premium']]:[]),['pads','🌊 Pads'],...Object.keys(BANKS).map(b=>[b,BANKS[b]]),['synth','Motor Synth'],['user','📥 Meus'],['fav','★ Favoritos']];
   $('#tabs').innerHTML=tabs.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?'on':''}" title="${BANK_DESC[k]||''}">${l}</button>`).join('');
+  const on=$('#tabs .on');if(on&&on.scrollIntoView&&$('#tabs').scrollWidth>$('#tabs').clientWidth)on.scrollIntoView({block:'nearest',inline:'nearest'});
 }
+// busca sem acentos, por palavras (todas precisam aparecer), também acha pelo nome da categoria
+function libSearch(q){
+  const tk=libNorm(q).split(' ').filter(Boolean);if(!tk.length)return[];
+  const banks=libAllBanks||tk.some(t=>/^(fluid|fatboy|fat|musyng)/.test(t));
+  return LIB.filter(i=>(i.rank<9||banks)&&tk.every(t=>i.hay.includes(t))).sort((a,b)=>UCAT_IDX[a.uc]-UCAT_IDX[b.uc]||a.rank-b.rank||(a.rank===9?a.bank.localeCompare(b.bank):0));
+}
+const LIB_RANK={0:'⭐ Premium',1:'📥 Meus timbres',2:'🔊 Motor Synth',3:'🎼 Banco MusyngKite'};
 function renderLibrary(){
-  const q=$('#search').value.trim().toLowerCase(),list=$('#libList'),tr=curTrack(),al=actLayer(tr),curKey=al?instKey(al.inst):'';
+  const q=$('#search').value.trim(),list=$('#libList'),tr=curTrack(),al=actLayer(tr),curKey=al?instKey(al.inst):'';
   const inTrack=new Set(tr?tr.layers.map(l=>instKey(l.inst)):[]);
   if(!q&&S.tab==='cats'&&!S.ucat){renderCatGrid();return;}
-  let items=q?LIB.filter(i=>(i.label+' '+i.cat+' '+(BANKS[i.bank]||'synth')).toLowerCase().includes(q))
-    :S.tab==='cats'?LIB.filter(i=>i.uc===S.ucat&&i.rank<9).sort((a,b)=>a.rank-b.rank)
-    :S.tab==='user'?LIB.filter(i=>i.bank==='user').sort((a,b)=>UCATS.findIndex(x=>x[0]===a.uc)-UCATS.findIndex(x=>x[0]===b.uc)||a.label.localeCompare(b.label))
-    :S.tab==='fav'?LIB.filter(i=>favs.has(i.key))
+  const inCat=S.tab==='cats'&&!q;
+  let items=q?libSearch(q)
+    :S.tab==='cats'?LIB.filter(i=>i.uc===S.ucat&&(i.rank<9||libAllBanks)).sort((a,b)=>a.rank-b.rank||(a.rank===9?a.bank.localeCompare(b.bank):0))
+    :S.tab==='user'?LIB.filter(i=>i.bank==='user').sort((a,b)=>UCAT_IDX[a.uc]-UCAT_IDX[b.uc]||a.label.localeCompare(b.label))
+    :S.tab==='fav'?LIB.filter(i=>favs.has(i.key)).sort((a,b)=>UCAT_IDX[a.uc]-UCAT_IDX[b.uc]||a.rank-b.rank)
     :S.tab==='pads'?LIB.filter(i=>i.cat===PADCAT||i.cat==='Pads (samples)'||/pad|strings_ensemble|synth_strings|choir|voice_oohs|fx_4|fx_2/.test(i.key)).sort((a,b)=>(a.cat===PADCAT?0:1)-(b.cat===PADCAT?0:1))
     :LIB.filter(i=>i.bank===S.tab);
-  visibleLib=[];let html=S.tab==='cats'&&!q?`<div class="catback" data-back="1">◀ Todas as categorias · ${esc(UCAT_NAME[S.ucat]||'')}</div>`:'',lastCat=null;
+  const grp=it=>inCat?(LIB_RANK[it.rank]||'🎼 Banco '+(BANKS[it.bank]||it.bank)):q||S.tab==='user'||S.tab==='fav'?UCAT_NAME[it.uc]:S.tab==='pads'&&it.cat!==PADCAT?'Pads & Texturas (samples)':it.cat;
+  const cnt={};items.forEach(it=>{const g=grp(it);cnt[g]=(cnt[g]||0)+1;});
+  visibleLib=[];let html=inCat?`<div class="catback"><button data-back="1" title="Voltar (Esc)">◀ Categorias</button><b>${esc(UCAT_NAME[S.ucat]||'')}</b><small>${items.length}</small></div>`:'',lastCat=null;
+  if(q)html+=`<div class="libinfo">${items.length?`${items.length} resultado${items.length>1?'s':''} para “${esc(q)}”`:''}</div>`;
+  const showBank=q||S.tab==='fav'||S.tab==='pads'; // nas categorias o cabeçalho de cada grupo já diz a origem
   for(const it of items){
-    const cat=S.tab==='cats'&&!q?{0:'⭐ Premium',1:'📥 Meus timbres',2:'Motor Synth',3:'Banco MusyngKite'}[it.rank]:S.tab==='user'&&!q?UCAT_NAME[it.uc]:S.tab==='pads'&&!q&&it.cat!==PADCAT?'Pads & Texturas (samples)':it.cat;
-    if(cat!==lastCat){lastCat=cat;html+=`<div class="cat" data-c="${esc(cat)}">${collapsed.has(cat)&&!q?'▸':'▾'} ${esc(cat)}</div>`;}
+    const cat=grp(it);
+    if(cat!==lastCat){lastCat=cat;html+=`<div class="cat" data-c="${esc(cat)}">${collapsed.has(cat)&&!q?'▸':'▾'} ${esc(cat)} <span class="n">${cnt[cat]}</span></div>`;}
     if(collapsed.has(cat)&&!q)continue;
     visibleLib.push(it);
-    const c=instCache.get(it.key),loading=c&&!c.ready;
-    const showBank=q||S.tab==='fav'||S.tab==='pads';const ed=it.uid?`<span class="ed" data-cat="${it.uid}" title="Mudar categoria / nome">✎</span>`:'';const lbl={pack:'Premium',user:'Importado',synth:'Synth'};
-    html+=`<div class="item ${it.key===curKey?'cur':inTrack.has(it.key)?'inl':''}" data-k="${esc(it.key)}" title="Clique: trocar a camada selecionada · ＋: adicionar como nova camada"><span class="nm">${loading?'<i class="spin"></i> ':''}${esc(it.label)}</span>${showBank?`<span class="bk">${BANKS[it.bank]||lbl[it.bank]}</span>`:''}<span class="add">＋</span>${ed}${it.uid?`<span class="del" data-uid="${it.uid}" title="Apagar timbre importado">🗑</span>`:''}<span class="st ${favs.has(it.key)?'on':''}">★</span></div>`;
+    const c=instCache.get(it.key),loading=c&&!c.ready,[sc,sl]=libSrc(it);
+    const ed=it.uid?`<span class="ed" data-cat="${it.uid}" data-j="${it.pj}" title="Mudar categoria / nome">✎</span>`:'';
+    html+=`<div class="item ${it.key===curKey?'cur':inTrack.has(it.key)?'inl':''}" data-k="${esc(it.key)}" title="Clique: trocar a camada selecionada · ＋: adicionar como nova camada"><span class="nm">${loading?'<i class="spin"></i> ':''}${esc(it.label)}</span>${showBank?`<span class="src ${sc}">${esc(sl)}</span>`:''}<span class="add">＋</span>${ed}${it.uid?`<span class="del" data-uid="${it.uid}" title="Apagar timbre importado">🗑</span>`:''}<span class="st ${favs.has(it.key)?'on':''}">★</span></div>`;
   }
-  list.innerHTML=html||(S.tab==='user'?'<div style="padding:16px;color:var(--dim);line-height:1.6">Nenhum timbre importado ainda.<br>Clique em <b>📥 Importar</b> (acima) ou arraste arquivos .sf2 / .sfz / WAV / MP3 para a janela.</div>':'<div class="cat">Nada encontrado</div>');
-  $('#libCount').textContent=`${LIB.length} sons · clique troca a camada · ＋ adiciona camada`;
+  list.innerHTML=html+(items.length?'':S.tab==='user'&&!q?'<div class="libempty">Nenhum timbre importado ainda.<br>Clique em <b>📥 Importar</b> (acima) ou arraste arquivos .sf2 / .sfz / WAV / MP3 — ou pastas inteiras — para a janela.</div>':S.tab==='fav'&&!q?'<div class="libempty">Nenhum favorito ainda. Toque na ★ de um som para guardá-lo aqui.</div>':`<div class="libempty">Nada encontrado${q?` para “${esc(q)}”`:''}.</div>`);
+  $('#libCount').textContent=q?`${items.length} de ${LIB.length} sons · Enter usa o 1º · ↓ navega`:`${inCat?items.length+' sons nesta categoria':LIB.length+' sons'} · clique troca a camada · ＋ adiciona camada`;
+  libKfRestore();
   const cur=list.querySelector('.item.cur');if(cur&&list._scrollToCur){cur.scrollIntoView({block:'nearest'});list._scrollToCur=false;}
 }
 function renderCatGrid(){
-  const cnt={};LIB.forEach(i=>{if(i.rank<9)cnt[i.uc]=(cnt[i.uc]||0)+1;});const mine={};LIB.forEach(i=>{if(i.bank==='user')mine[i.uc]=(mine[i.uc]||0)+1;});
+  const cnt={},mine={};let nu=0;LIB.forEach(i=>{if(i.rank<9||libAllBanks)cnt[i.uc]=(cnt[i.uc]||0)+1;if(i.bank==='user'){mine[i.uc]=(mine[i.uc]||0)+1;nu++;}});
+  const nf=LIB.filter(i=>favs.has(i.key)).length;
   visibleLib=[];
-  $('#libList').innerHTML='<div class="catgrid">'+UCATS.filter(([k])=>cnt[k]).map(([k,n])=>`<button class="catcard" data-uc="${k}">${esc(n)}<small>${cnt[k]} sons${mine[k]?` · ${mine[k]} seus`:''}</small></button>`).join('')+'</div>';
+  const card=(attr,ic,nm,sub,cls='')=>`<button class="catcard ${cls}" ${attr}><span class="ci">${ic}</span><span class="cn">${esc(nm)}<small>${sub}</small></span></button>`;
+  $('#libList').innerHTML='<div class="catgrid">'+
+    (nu?card('data-t="user"','📥','Meus timbres',`${nu} importado${nu>1?'s':''}`,'quick'):'')+(nf?card('data-t="fav"','★','Favoritos',`${nf} som${nf>1?'s':''}`,'quick'):'')+
+    UCATS.filter(([k])=>cnt[k]).map(([k,n])=>{const sp=n.indexOf(' ');return card(`data-uc="${k}"`,n.slice(0,sp),n.slice(sp+1),`${cnt[k]} sons${mine[k]?` · <b>${mine[k]} seus</b>`:''}`);}).join('')+
+    `</div><label class="catopt"><input type="checkbox" id="libAllB" ${libAllBanks?'checked':''}> Mostrar também os bancos FluidR3 e FatBoy</label>`;
   $('#libCount').textContent=`${LIB.length} sons · escolha uma categoria`;
+  libKfRestore();
 }
-async function editUserCat(uid){
+// janela de edição (categoria + nome) — botões grandes, bom para toque
+function libCatModal(title,name,cur){return new Promise(res=>{
+  let m=$('#catModal');if(!m){m=document.createElement('div');m.id='catModal';m.className='modal';document.body.appendChild(m);}
+  m.innerHTML=`<div class="mcard"><h2>✎ Editar timbre</h2><p class="cm-t">${esc(title)}</p><label class="cm-l">Nome<input id="cmName" type="text" maxlength="80"></label><div class="cm-l">Categoria</div><div class="catpick">${UCATS.map(([k,n])=>`<button data-k="${k}" class="${k===cur?'on':''}">${esc(n)}</button>`).join('')}</div><div class="cm-foot"><button data-x="0">Cancelar</button><button data-x="1" class="pri">✔ Salvar</button></div></div>`;
+  const inp=m.querySelector('#cmName');inp.value=name;let sel=cur;
+  const done=v=>{m.classList.remove('open');m.onclick=m.onkeydown=null;res(v);};
+  m.onclick=e=>{const b=e.target.closest('.catpick button');if(b){sel=b.dataset.k;m.querySelectorAll('.catpick button').forEach(x=>x.classList.toggle('on',x===b));return;}
+    const x=e.target.closest('[data-x]');if(x)done(x.dataset.x==='1'?{cat:sel,name:inp.value.trim()}:null);else if(e.target===m)done(null);};
+  m.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();done(null);}else if(e.key==='Enter'&&e.target===inp){e.preventDefault();done({cat:sel,name:inp.value.trim()});}};
+  m.classList.add('open');if(matchMedia('(pointer:fine)').matches)setTimeout(()=>inp.focus(),30);
+});}
+async function editUserCat(uid,j){
   const u=USER.find(x=>x.id===uid);if(!u)return;
-  const cur=userCat(u);
-  const ans=prompt(`Categoria de "${u.name}" (digite o número):\n`+UCATS.map(([k,n],i)=>`${i+1}. ${n}${k===cur?'  ← atual':''}`).join('\n'),String(UCATS.findIndex(x=>x[0]===cur)+1));
-  if(ans==null)return;const i=parseInt(ans,10)-1;if(!(i>=0&&i<UCATS.length)){toast('Número inválido');return;}
-  const nm=prompt('Nome do timbre:',u.name);if(nm==null)return;
-  u.cat=UCATS[i][0];if(nm.trim())u.name=nm.trim();if(u.presets.length===1)u.presets[0].name=u.name;
-  await IDB.putMeta(u);await refreshUser();renderEverywhere();toast(`✔ "${u.name}" → ${UCATS[i][1]}`);
+  const p=u.presets.length>1&&j!=null&&u.presets[+j]?u.presets[+j]:null;
+  const it=LIB.find(x=>x.key===`user:${uid}:${p?+j:0}`),cur=p?(p.cat||(it&&it.uc)||userCat(u,p)):userCat(u);
+  const r=await libCatModal(p?`${u.name} — ${p.name}`:u.name,p?p.name:u.name,cur);if(!r)return;
+  if(p){p.cat=r.cat;if(r.name)p.name=r.name;}else{u.cat=r.cat;if(r.name)u.name=r.name;if(u.presets.length===1)u.presets[0].name=u.name;}
+  await IDB.putMeta(u);await refreshUser();renderEverywhere();toast(`✔ "${r.name||u.name}" → ${UCAT_NAME[r.cat]}`);
+}
+// navegação por teclado dentro da biblioteca (↑↓←→, Enter, Shift+Enter = nova camada, Esc/⌫ = voltar)
+function libKfRestore(){const list=$('#libList'),k=list._kf;if(!k||document.activeElement!==list)return;const el=[...list.querySelectorAll('[data-k],[data-uc],[data-t],[data-back]')].find(x=>x.dataset.k===k||x.dataset.uc===k||x.dataset.t===k||(k==='back'&&x.dataset.back));if(el){el.classList.add('kf');el.scrollIntoView({block:'nearest'});}}
+function libKeyNav(e){
+  const list=$('#libList'),els=[...list.querySelectorAll('.item,.catcard')];
+  if((e.key==='Escape'||e.key==='Backspace')&&!$('#search').value&&S.tab==='cats'&&S.ucat){e.preventDefault();e.stopPropagation();const k=S.ucat;S.ucat=null;list._kf=k;renderLibrary();return;}
+  if(!els.length||!/^(Arrow(Up|Down|Left|Right)|Enter|Home|End)$/.test(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  let i=els.findIndex(x=>x.classList.contains('kf'));const grid=els[0].classList.contains('catcard');
+  const cols=grid?Math.max(1,els.filter(x=>x.offsetTop===els[0].offsetTop).length):1;
+  if(e.key==='Enter'){const el=els[i<0?0:i];if(!el)return;if(el.classList.contains('catcard')){list._kf=null;el.click();const f=list.querySelector('.item');if(f){list._kf=f.dataset.k;libKfRestore();}return;}
+    (e.shiftKey?el.querySelector('.add'):el.querySelector('.nm')).click();return;}
+  const d={ArrowDown:cols,ArrowUp:-cols,ArrowRight:grid?1:0,ArrowLeft:grid?-1:0,Home:-1e4,End:1e4}[e.key];if(!d&&i>=0)return;
+  i=i<0?0:clamp(i+d,0,els.length-1);els.forEach(x=>x.classList.remove('kf'));
+  const el=els[i];el.classList.add('kf');list._kf=el.dataset.k||el.dataset.uc||el.dataset.t;el.scrollIntoView({block:'nearest'});
+}
+function libSearchKey(e){
+  const list=$('#libList');
+  if(e.key==='ArrowDown'){e.preventDefault();list._kf=null;list.focus();libKeyNav({key:'ArrowDown',preventDefault(){},stopPropagation(){}});}
+  else if(e.key==='Enter'&&visibleLib.length){e.preventDefault();const tr=curTrack(),it=visibleLib[0];if(!tr){S.tracks.push(newTrack([L(it.inst)]));S.sel=S.tracks.length-1;loadTrackInsts(curTrack());renderAll();}else e.shiftKey?addLayer(tr,it.inst):assignInst(tr,it.inst);}
+  else if(e.key==='Escape'&&e.target.value){e.preventDefault();e.stopPropagation();e.target.value='';renderLibrary();}
 }
 function autoName(tr){if(!tr.customName)tr.name=trackLabel(tr);}
 async function assignInst(tr,inst){
@@ -1902,12 +2009,16 @@ function wireUI(){
   $('#bpm').onchange=e=>setBpm(+e.target.value);
   $('#grid').onchange=e=>{S.grid=+e.target.value;drawEditor();};
   $('#qrec').onchange=e=>{S.qrec=e.target.checked;};
-  $('#search').oninput=renderLibrary;
-  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;if(S.tab==='cats')S.ucat=null;$('#search').value='';renderTabs();renderLibrary();};
+  $('#search').oninput=renderLibrary;$('#search').onkeydown=libSearchKey;
+  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.t;if(S.tab==='cats')S.ucat=null;$('#search').value='';renderTabs();renderLibrary();$('#libList').scrollTop=0;};
+  $('#libList').tabIndex=0;$('#libList').onkeydown=libKeyNav;
   $('#libList').onclick=e=>{
-    const cc=e.target.closest('.catcard');if(cc){S.ucat=cc.dataset.uc;renderLibrary();$('#libList').scrollTop=0;return;}
+    const list=$('#libList');if(e.detail>0){list._kf=null;list.querySelectorAll('.kf').forEach(x=>x.classList.remove('kf'));if(document.activeElement===list)list.blur();}
+    if(e.target.id==='libAllB'){libAllBanks=e.target.checked;localStorage.setItem('ks_libbanks',libAllBanks?'1':'0');buildLib();renderLibrary();return;}
+    const qt=e.target.closest('.catcard[data-t]');if(qt){S.tab=qt.dataset.t;renderTabs();renderLibrary();list.scrollTop=0;return;}
+    const cc=e.target.closest('.catcard');if(cc){S.ucat=cc.dataset.uc;renderLibrary();list.scrollTop=0;return;}
     if(e.target.closest('[data-back]')){S.ucat=null;renderLibrary();return;}
-    if(e.target.dataset.cat){editUserCat(e.target.dataset.cat);return;}
+    if(e.target.dataset.cat){editUserCat(e.target.dataset.cat,e.target.dataset.j);return;}
     const c=e.target.closest('.cat');if(c&&c.dataset.c){const k=c.dataset.c;collapsed.has(k)?collapsed.delete(k):collapsed.add(k);renderLibrary();return;}
     const it=e.target.closest('.item');if(!it)return;const item=LIB.find(x=>x.key===it.dataset.k);if(!item)return;
     if(e.target.dataset.uid){deleteUser(e.target.dataset.uid);return;}
