@@ -201,6 +201,26 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
 .imp-opts small{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
 .mcard .hint{line-height:1.6;margin-bottom:14px;font-size:12px}
 #dropHint{position:fixed;inset:0;border:4px dashed var(--acc);background:#ff8a3d14;z-index:95;display:none;place-items:center;font-size:24px;color:var(--acc);font-weight:700;pointer-events:none}
+#bConn{font-weight:600}
+#bConn.ok{border-color:var(--ok);color:var(--ok)}
+#bConn.warn{border-color:#facc15;color:#facc15}
+.conn{width:min(720px,94vw);max-height:92vh;overflow:auto}
+.chk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 14px}
+.chk div{background:#0e1013;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:12px;color:var(--dim)}
+.chk div b{display:block;font-size:18px;margin-bottom:2px}
+.chk div.ok{border-color:#245c37;color:#cfe9d7}.chk div.ok b{color:var(--ok)}
+.chk div.bad{border-color:#5b2430}.chk div.bad b{color:var(--rec)}
+.csec{background:#14171b;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.csec h4{font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--acc);margin-bottom:8px}
+.crow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}
+.crow select{flex:1;min-width:180px}
+.crow button{padding:7px 11px}
+.cinfo{font-family:Consolas,monospace;font-size:11.5px;color:var(--acc2);line-height:1.6}
+.cmeter{flex:1;height:12px;background:#0a0c0e;border:1px solid var(--line);border-radius:4px;overflow:hidden;min-width:120px}
+.cmeter div{height:100%;width:0;background:linear-gradient(90deg,#2e8b57,#facc15 75%,#ff3d57)}
+#midiLog{font-family:Consolas,monospace;font-size:11px;background:#0a0c0e;border:1px solid var(--line);border-radius:6px;height:92px;overflow:auto;padding:6px 8px;color:#b9c2cd;white-space:pre}
+.chint{color:var(--dim);font-size:11.5px;line-height:1.55}
+@media (max-width:620px){.chk{grid-template-columns:1fr 1fr}}
 #libBtn,#libClose,#bInstall{display:none}
 #bInstall.show{display:inline-block;background:var(--acc);color:#111;border:0;font-weight:700}
 #kbScroll{position:relative;flex:1;display:flex;flex-direction:column;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
@@ -266,6 +286,7 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
   <label class="field">BPM <input id="bpm" type="number" min="30" max="300" value="100"></label>
   <label class="field studio-only hide-sm">Grade <select id="grid"><option value="1">1/4</option><option value="0.5">1/8</option><option value="0.25" selected>1/16</option><option value="0.125">1/32</option><option value="0.3333333333">1/8T</option></select></label>
   <label class="field studio-only hide-sm" title="Encaixa as notas gravadas na grade"><input type="checkbox" id="qrec"> Quantizar</label>
+  <button id="bConn" title="Conexões: interface de áudio e teclado MIDI">🔌 Conexões</button>
   <div class="midi"><span id="midiLed" class="led" title="Atividade MIDI"></span><select id="midiIn"><option value="all">Aguardando MIDI…</option></select></div>
   <span id="lat" class="hide-sm"></span>
   <canvas id="meter" width="100" height="14" title="Nível master"></canvas>
@@ -386,6 +407,7 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
   <h1>◆ KeyStudio</h1>
   <p>Seu teclado MIDI com 400+ timbres, camadas, split, pads de louvor e gravação — tudo funcionando offline.</p>
   <button id="go">▶ Iniciar</button>
+  <div style="margin-top:12px"><label style="color:var(--dim);font-size:13px;cursor:pointer"><input type="checkbox" id="goConn"> Testar conexões (interface de áudio e teclado) ao iniciar</label></div>
   <small>Conecte o teclado USB (no Android, com cabo/adaptador OTG) — ele é detectado sozinho, até depois de abrir.<br>Se o navegador perguntar, clique em <b>Permitir</b> para o acesso MIDI.</small>
 </div></div>
 <div id="toast"></div>
@@ -398,6 +420,32 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
   </div>
   <div class="hint"><b>Timbres do Audio Evolution:</b> o app usa SoundFonts <b>.sf2</b> e instrumentos <b>.sfz</b>. Copie esses arquivos do celular para o PC (cabo USB ou nuvem) e importe aqui.<br>Você também pode <b>arrastar arquivos ou pastas</b> direto para a janela do KeyStudio.</div>
   <div style="display:flex;justify-content:flex-end"><button id="impClose">Fechar</button></div>
+</div></div>
+<div id="connModal" class="modal"><div class="mcard conn">
+  <h2>🔌 Conexões</h2>
+  <p style="margin-bottom:8px">Confira se a interface de áudio e o teclado estão funcionando antes de tocar.</p>
+  <div class="chk">
+    <div id="ckAudio"><b>…</b><span>Motor de áudio</span></div>
+    <div id="ckOut"><b>…</b><span>Saída / interface</span></div>
+    <div id="ckMidi"><b>…</b><span>Teclado MIDI</span></div>
+    <div id="ckNote"><b>…</b><span>Nota recebida</span></div>
+  </div>
+  <div class="csec"><h4>🔊 Saída de áudio (interface / fone / caixa)</h4>
+    <div class="crow"><select id="outSel"></select><button id="outNames" title="O navegador só mostra os nomes depois de uma permissão">Mostrar nomes</button></div>
+    <div class="crow"><button id="tL">◀ Testar ESQ.</button><button id="tR">Testar DIR. ▶</button><button id="tB">🔔 Testar acorde</button><div class="cmeter"><div id="outMeter"></div></div></div>
+    <div class="cinfo" id="outInfo"></div>
+    <div class="chint" id="outHint"></div>
+  </div>
+  <div class="csec"><h4>🎙 Entrada da interface (opcional)</h4>
+    <div class="crow"><select id="inSel"><option value="">— desligada —</option></select><button id="inGo">Ouvir nível</button><div class="cmeter"><div id="inMeter"></div></div></div>
+    <div class="chint">Fale no microfone ou toque algo ligado na entrada: a barra mexendo confirma que o aparelho está recebendo áudio da interface.</div>
+  </div>
+  <div class="csec"><h4>🎹 Teclado MIDI</h4>
+    <div class="cinfo" id="midiDevs"></div>
+    <div id="midiLog">Toque qualquer tecla, pedal ou botão do teclado…</div>
+    <div class="chint" style="margin-top:6px">Não aparece? Use cabo USB (no Android, adaptador OTG), religue o teclado e clique em <b>Permitir</b> quando o navegador pedir acesso MIDI. Alguns teclados precisam estar no modo "USB MIDI".</div>
+  </div>
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="chint" id="connSum"></span><button id="connDone" style="background:var(--acc);color:#111;border:0;font-weight:700;padding:9px 18px">✔ Pronto, tocar!</button></div>
 </div></div>
 <div id="dropHint">Solte para importar os timbres</div>
 <input type="file" id="impFiles" multiple hidden accept=".sf2,.sfz,.wav,.mp3,.flac,.ogg,.oga,.m4a,.aif,.aiff">
@@ -977,6 +1025,77 @@ function wireApp(){
   if(!/^https?:$/.test(location.protocol))$('#mOffline').textContent='✔ Sons já estão no PC (offline)';
 }
 
+/* ============================== CONEXÕES (interface de áudio + MIDI) ============================== */
+const CONN={open:false,noteOk:false,inStream:null,inAn:null,raf:0};
+const canSink=()=>!!(window.AudioContext&&AudioContext.prototype.setSinkId);
+async function listDevices(){
+  let devs=[];try{devs=await navigator.mediaDevices.enumerateDevices();}catch(e){}
+  const outs=devs.filter(d=>d.kind==='audiooutput'),ins=devs.filter(d=>d.kind==='audioinput');
+  const cur=localStorage.getItem('ks_out')||'';
+  $('#outSel').innerHTML=canSink()&&outs.length?outs.map((d,i)=>`<option value="${esc(d.deviceId==='default'?'':d.deviceId)}">${esc(d.label||(d.deviceId==='default'||i===0?'Padrão do sistema':'Saída de áudio '+(i+1)))}</option>`).join(''):'<option value="">Padrão do sistema (o aparelho escolhe a saída)</option>';
+  if([...$('#outSel').options].some(o=>o.value===cur))$('#outSel').value=cur;
+  $('#outSel').disabled=!canSink();
+  const ci=$('#inSel').value;$('#inSel').innerHTML='<option value="">— desligada —</option>'+ins.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Entrada de áudio '+(i+1))}</option>`).join('');$('#inSel').value=ci;
+  $('#outNames').style.display=devs.some(d=>d.label)?'none':'';
+}
+async function applySink(id){
+  if(!ctx||!canSink())return;
+  try{await ctx.setSinkId(id||'');localStorage.setItem('ks_out',id||'');toast('🔊 Saída: '+($('#outSel').selectedOptions[0]?.text||'padrão'));}
+  catch(e){toast('Não consegui usar essa saída: '+e.message,5000);localStorage.removeItem('ks_out');}
+  connStatus();
+}
+function testTone(mode){
+  if(!ctx)return;if(ctx.state!=='running')ctx.resume();const t=ctx.currentTime+.03;
+  const play=(f,pan,st,dur,g=.22)=>{const o=ctx.createOscillator(),gg=ctx.createGain(),p=ctx.createStereoPanner();o.type='triangle';o.frequency.value=f;p.pan.value=pan;gg.gain.setValueAtTime(0,st);gg.gain.linearRampToValueAtTime(g,st+.02);gg.gain.setTargetAtTime(0,st+dur*.6,dur/5);o.connect(gg).connect(p).connect(E.out);o.start(st);o.stop(st+dur+.5);};
+  if(mode==='L')[0,.18,.36].forEach(d=>play(660,-1,t+d,.15));
+  else if(mode==='R')[0,.18,.36].forEach(d=>play(880,1,t+d,.15));
+  else [261.6,329.6,392,523.2].forEach((f,i)=>play(f,0,t+i*.12,1.6,.15));
+}
+async function inputMeter(){
+  stopInput();const id=$('#inSel').value;if(!id){toast('Escolha uma entrada');return;}
+  try{CONN.inStream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:id},echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const src=ctx.createMediaStreamSource(CONN.inStream);CONN.inAn=ctx.createAnalyser();CONN.inAn.fftSize=1024;src.connect(CONN.inAn);$('#inGo').textContent='■ Parar';listDevices();}
+  catch(e){toast('Sem acesso à entrada: '+e.message,5000);}
+}
+function stopInput(){if(CONN.inStream){CONN.inStream.getTracks().forEach(t=>t.stop());CONN.inStream=null;CONN.inAn=null;$('#inGo').textContent='Ouvir nível';$('#inMeter').style.width='0';}}
+function peakOf(an){const b=new Float32Array(an.fftSize);an.getFloatTimeDomainData(b);let p=0;for(const x of b)p=Math.max(p,Math.abs(x));return clamp((20*Math.log10(Math.max(p,1e-5))+54)/54,0,1);}
+function connLoop(){if(!CONN.open)return;if(E&&E.an)$('#outMeter').style.width=peakOf(E.an)*100+'%';if(CONN.inAn)$('#inMeter').style.width=peakOf(CONN.inAn)*100+'%';CONN.raf=requestAnimationFrame(connLoop);}
+function connStatus(){
+  const set=(id,st,txt)=>{const d=$('#'+id);d.className=st===1?'ok':st===-1?'bad':'';d.querySelector('b').textContent=st===1?'✔':st===-1?'✖':'…';d.querySelector('span').textContent=txt;};
+  const run=!!ctx&&ctx.state==='running';
+  set('ckAudio',run?1:-1,run?'Áudio ligado':'Áudio parado');
+  set('ckOut',run?1:-1,run?($('#outSel').selectedOptions[0]?.text||'Saída padrão'):'Sem saída');
+  const ins=midiAccess?[...midiAccess.inputs.values()]:[];
+  set('ckMidi',ins.length?1:-1,ins.length?ins.map(i=>i.name).join(', '):(midiAccess?'Nenhum teclado':'MIDI sem permissão'));
+  set('ckNote',CONN.noteOk?1:0,CONN.noteOk?'Teclado respondendo':'Toque uma tecla');
+  const lat=ctx?Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000):0;
+  $('#outInfo').textContent=ctx?`Taxa: ${(ctx.sampleRate/1000).toFixed(1)} kHz · Latência: ~${lat} ms · Estado: ${ctx.state}`:'';
+  $('#outHint').innerHTML=!canSink()?'Este navegador usa a saída padrão do aparelho. <b>No Android</b>, ao conectar uma interface USB o som passa a sair por ela automaticamente. No PC, deixe a interface como saída padrão do Windows (ícone de som).':lat>60?'Latência alta: use o driver da interface, feche outros apps de áudio e deixe a interface como saída padrão do Windows.':'Escolha a interface na lista e toque os testes: o som deve sair nos fones/caixas ligados nela (ESQ. só no lado esquerdo, DIR. só no direito).';
+  $('#midiDevs').innerHTML=ins.length?ins.map(i=>`🟢 ${esc(i.name)}${i.manufacturer?' · '+esc(i.manufacturer):''}`).join('<br>'):(navigator.requestMIDIAccess?'🔴 Nenhum teclado MIDI detectado':'🔴 Este navegador não tem Web MIDI — use Chrome ou Edge');
+  $('#connSum').textContent=run&&ins.length&&CONN.noteOk?'✔ Tudo conectado':'';
+  $('#bConn').className=run&&ins.length?'ok':'warn';
+}
+const MSG_TXT={0x90:'Nota ON',0x80:'Nota OFF',0xB0:'Controle',0xE0:'Pitch bend',0xC0:'Programa',0xD0:'Aftertouch',0xA0:'Aftertouch'};
+function connMidiLog(d){
+  const cmd=d[0]&0xf0,ch=(d[0]&15)+1;
+  if(cmd===0x90&&d[2]>0&&!CONN.noteOk){CONN.noteOk=true;if(CONN.open)connStatus();}
+  if(!CONN.open)return;
+  let t=`${MSG_TXT[cmd]||'Msg'} · canal ${ch} · `;
+  if(cmd===0x90||cmd===0x80)t+=`${noteName(d[1])} vel ${d[2]}`;else if(cmd===0xB0)t+=(d[1]===64?'Sustain ':d[1]===1?'Mod ':'CC'+d[1]+' ')+d[2];else if(cmd===0xE0)t+=((d[2]<<7|d[1])-8192);else t+=[...d].slice(1).join(' ');
+  const log=$('#midiLog');if(log.textContent.startsWith('Toque'))log.textContent='';log.textContent=(t+'\n'+log.textContent).split('\n').slice(0,40).join('\n');
+}
+async function openConn(){CONN.open=true;$('#connModal').classList.add('open');await listDevices();connStatus();cancelAnimationFrame(CONN.raf);connLoop();}
+function closeConn(){CONN.open=false;stopInput();$('#connModal').classList.remove('open');}
+function wireConn(){
+  $('#bConn').onclick=()=>{if(!ctx){toast('Clique em Iniciar primeiro');return;}openConn();};
+  $('#connDone').onclick=closeConn;$('#connModal').onclick=e=>{if(e.target.id==='connModal')closeConn();};
+  $('#outSel').onchange=e=>applySink(e.target.value);
+  $('#outNames').onclick=async()=>{try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop());}catch(e){toast('Sem permissão: os nomes ficam genéricos',4000);}listDevices();};
+  $('#tL').onclick=()=>testTone('L');$('#tR').onclick=()=>testTone('R');$('#tB').onclick=()=>testTone('B');
+  $('#inGo').onclick=()=>CONN.inStream?stopInput():inputMeter();
+  if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',()=>{if(CONN.open)listDevices();if(ctx)toast('🔌 Dispositivo de áudio conectado/desconectado');});
+}
+
 /* ============================== PAD CONTÍNUO ============================== */
 let droneVoices=[];
 function droneStart(k){
@@ -1110,11 +1229,12 @@ function refreshMidi(){
   sel.innerHTML=ins.length?`<option value="all">Todas as entradas MIDI (${ins.length})</option>`+ins.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join(''):'<option value="all">Nenhum teclado MIDI detectado</option>';
   if([...sel.options].some(o=>o.value===prev))sel.value=prev;
   ins.forEach(i=>i.onmidimessage=e=>{if(sel.value==='all'||sel.value===i.id)onMidi(e.data);});
-  $('#midiLed').className='led'+(ins.length?' ok':'');
+  $('#midiLed').className='led'+(ins.length?' ok':'');if(ctx)connStatus();
 }
 let ledT=0;
 function onMidi(d){
   const st=d[0],cmd=st&0xf0,a=d[1],b=d[2];if(st>=0xF0)return;
+  connMidiLog(d);
   const led=$('#midiLed');led.classList.add('hit');clearTimeout(ledT);ledT=setTimeout(()=>led.classList.remove('hit'),60);
   if(cmd===0x90&&b>0)liveOn(a,b);
   else if(cmd===0x80||(cmd===0x90&&b===0))liveOff(a);
@@ -1687,16 +1807,20 @@ function frame(){
 }
 
 /* ============================== INICIALIZAÇÃO ============================== */
-buildLib();buildKeyboard();wireUI();wireStage();wireImport();
+buildLib();buildKeyboard();wireUI();wireStage();wireImport();wireConn();
 try{const saved=JSON.parse(localStorage.getItem('ks_project')||'null');if(saved&&saved.tracks&&saved.tracks.length)loadProject(saved);else{defaultProject();renderAll();}}catch(e){console.error(e);defaultProject();renderAll();}
 setMode(S.mode||'palco');
+$('#goConn').checked=localStorage.getItem('ks_setup')!=='0';
 $('#go').onclick=async()=>{
+  localStorage.setItem('ks_setup',$('#goConn').checked?'1':'0');const wantConn=$('#goConn').checked;
   ctx=new AudioContext({latencyHint:'interactive'});await ctx.resume();
   IR=makeIR(ctx,S.fx.revSize);NOISE=makeNoise(ctx);E=buildEngine(ctx,true);updateAllChannels();
+  const sink=localStorage.getItem('ks_out');if(sink&&canSink())ctx.setSinkId(sink).catch(()=>localStorage.removeItem('ks_out'));
+  ctx.onstatechange=()=>{if(CONN.open)connStatus();};
   $('#start').remove();
   const latTxt=()=>{$('#lat').textContent=`${(ctx.sampleRate/1000).toFixed(1)} kHz · ~${Math.round(((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000)} ms`;};latTxt();setTimeout(latTxt,1500);
   S.tracks.forEach(loadTrackInsts);
-  renderAll();initMIDI();requestAnimationFrame(frame);
+  renderAll();initMIDI().then(()=>{connStatus();if(wantConn)openConn();});requestAnimationFrame(frame);
   refreshUser().then(()=>S.tracks.forEach(t=>t.layers.forEach(l=>{if(l.inst.type==='user')loadInst(l.inst).then(renderEverywhere).catch(()=>{});})));
 };
 </script>
