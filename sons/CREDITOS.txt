@@ -1,0 +1,7 @@
+Créditos e licenças dos sons incluídos no KeyStudio
+
+- MusyngKite, FluidR3_GM, FatBoy (pasta sons/<banco>): conversões de Benjamin Gleitz (midi-js-soundfonts). FluidR3 (Frank Wen) - licença MIT; MusyngKite - CC BY-SA 3.0; FatBoy - CC BY-SA.
+- Salamander Grand Piano V3 - Alexander Holm - CC BY 3.0 (versão reduzida: 4 camadas de velocity, caudas aparadas).
+- jRhodes3d - Jeff Learman - CC BY-SA (livre para usar em suas músicas).
+- Upright Piano KW - FreePats - CC0.
+- Piano FB, FM Piano 1/2, Drawbar/Percussive/Rock Organ Emulation - projeto FreePats (freepats.zenvoid.org) - veja as licenças no site.
