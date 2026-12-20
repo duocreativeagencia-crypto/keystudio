@@ -238,6 +238,13 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
 .impq{border:1px solid var(--line);border-radius:8px;max-height:30vh;overflow:auto;margin:4px 0 10px}
 .impq div{display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid #22262c;font-size:12.5px}
 .impq div span{flex:1}.impq div b{cursor:pointer;color:var(--dim)}
+#impModal .mcard{max-height:92vh;overflow:auto}
+#impProg{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:#14171b}
+.ip-head{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:6px}.ip-head span{color:var(--dim);white-space:nowrap}
+.ip-bar{height:6px;background:#22262c;border-radius:4px;overflow:hidden}.ip-bar div{height:100%;width:0;background:var(--acc);transition:width .2s}
+#impProgCur{font-size:12px;color:var(--dim);margin:6px 0;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ip-log{max-height:24vh;overflow:auto;font-size:12px;line-height:1.55;margin-bottom:8px}.ip-log:empty{display:none}
+.ip-log .il-err{color:var(--rec)}.ip-log .il-warn{color:#facc15}.ip-log .il-ok{color:var(--ok)}.ip-log .il-skip,.ip-log .il-info{color:var(--dim)}
 #bConn{font-weight:600}
 #bConn.ok{border-color:var(--ok);color:var(--ok)}
 #bConn.warn{border-color:#facc15;color:#facc15}
@@ -458,12 +465,15 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
   <h2>📥 Importar timbres</h2>
   <p>Os timbres importados ficam guardados no app (funcionam offline) e aparecem na aba <b>📥 Meus</b> da biblioteca. Dá para usá-los em camadas e split como qualquer outro som.</p>
   <div class="imp-opts">
-    <button data-imp="files"><b>🎛 SoundFont (.sf2) ou samples (WAV / MP3 / FLAC / OGG)</b><small>Escolha um ou vários arquivos. Samples com a nota no nome (ex.: Piano_C4.wav, A#3.mp3) viram um instrumento multisample. Sem nota no nome, cada arquivo vai para uma tecla (bom para one-shots/bateria).</small></button>
-    <button data-imp="dir"><b>📁 Adicionar pasta(s)</b><small>Pode escolher uma pasta de cada vez, quantas quiser, e depois clicar em "Importar tudo". Dica: escolha uma <b>pasta-mãe</b> que tem várias pastas dentro — <b>cada subpasta vira um timbre</b>, já separado por categoria. Funciona com pastas de .sfz, .sf2 e samples.</small></button>
+    <button data-imp="files"><b>🎛 SoundFont (.sf2 / .sf3) ou samples (WAV / MP3 / FLAC / OGG)</b><small>Escolha um ou vários arquivos. Samples com a nota no nome (ex.: Piano_C4.wav, A#3.mp3, Piano_060.wav) viram um instrumento multisample; camadas v1/v2, pp/mf/ff ou soft/hard viram camadas de velocity. Sem nota no nome, cada arquivo vai para uma tecla a partir do C2 (one-shots/bateria).</small></button>
+    <button data-imp="dir"><b>📁 Adicionar pasta(s)</b><small>Escolha quantas pastas quiser (uma de cada vez) e clique em "Importar tudo". Escolha uma <b>pasta-mãe</b> com várias pastas dentro — <b>cada subpasta vira um timbre</b>, com o nome da pasta (pastas como "samples" ou "wav" são puladas) e já separado por categoria. Funciona com .sfz (mesmo com samples em pastas vizinhas), .sf2 e samples.</small></button>
   </div>
   <div id="impQWrap" style="display:none"><b style="font-size:13px">Para importar:</b><div class="impq" id="impQ"></div>
   <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button id="impAll" style="background:var(--acc);color:#111;border:0;font-weight:700">📥 Importar tudo</button></div></div>
-  <div class="hint"><b>Timbres do Audio Evolution:</b> o app usa SoundFonts <b>.sf2</b> e instrumentos <b>.sfz</b>. Copie esses arquivos do celular para o PC (cabo USB ou nuvem) e importe aqui.<br>Você também pode <b>arrastar arquivos ou pastas</b> direto para a janela do KeyStudio.</div>
+  <div id="impProg" style="display:none"><div class="ip-head"><b id="impProgTitle">Importando…</b><span id="impProgN"></span></div>
+    <div class="ip-bar"><div id="impProgBar"></div></div><div id="impProgCur"></div><div class="ip-log" id="impLog"></div>
+    <div style="display:flex;justify-content:flex-end"><button id="impCancel">Parar</button></div></div>
+  <div class="hint"><b>Timbres do Audio Evolution:</b> o app usa SoundFonts <b>.sf2</b> e instrumentos <b>.sfz</b>. Copie esses arquivos do celular para o PC (cabo USB ou nuvem) e importe aqui.<br>Você também pode <b>arrastar arquivos ou várias pastas de uma vez</b> direto para a janela do KeyStudio. Os timbres são importados um por vez, com o andamento e os erros mostrados aqui.</div>
   <div style="display:flex;justify-content:flex-end"><button id="impClose">Fechar</button></div>
 </div></div>
 <div id="connModal" class="modal"><div class="mcard conn">
@@ -493,7 +503,7 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
   <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="chint" id="connSum"></span><button id="connDone" style="background:var(--acc);color:#111;border:0;font-weight:700;padding:9px 18px">✔ Pronto, tocar!</button></div>
 </div></div>
 <div id="dropHint">Solte para importar os timbres</div>
-<input type="file" id="impFiles" multiple hidden accept=".sf2,.sfz,.wav,.mp3,.flac,.ogg,.oga,.m4a,.aif,.aiff">
+<input type="file" id="impFiles" multiple hidden accept=".sf2,.sf3,.sfz,.wav,.mp3,.flac,.ogg,.oga,.opus,.m4a,.aac,.aif,.aiff">
 <input type="file" id="impDir" webkitdirectory hidden>
 
 <script src="sons/pacotes/index.js"></script>
@@ -810,119 +820,202 @@ window.KS_PACK_DATA=window.KS_PACK_DATA||{};
 const sf2Cache=new Map();
 let USER=[]; // metadados dos timbres importados
 function b64ToAB(b64){const bin=atob(b64);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer;}
-function noteNum(v){if(v==null)return null;v=String(v).trim();if(/^-?\d+$/.test(v))return +v;const m=/^([a-g])([#b]?)(-?\d+)$/i.exec(v);if(!m)return null;return{c:0,d:2,e:4,f:5,g:7,a:9,b:11}[m[1].toLowerCase()]+(m[2]==='#'?1:m[2]==='b'?-1:0)+(+m[3]+1)*12;}
-function normPath(p){const out=[];for(const s of String(p).replace(/\\/g,'/').split('/')){if(!s||s==='.')continue;if(s==='..')out.pop();else out.push(s);}return out.join('/').toLowerCase();}
-function findInMap(map,path){const p=normPath(path);if(p in map)return map[p];const fn=p.split('/').pop();const k=Object.keys(map).find(k=>k.endsWith('/'+p)||k===fn||k.endsWith('/'+fn));return k?map[k]:null;}
-// ---------- SoundFont 2 ----------
+function noteNum(v){if(v==null)return null;v=String(v).trim().replace(/♯/g,'#').replace(/♭/g,'b');if(/^-?\d+$/.test(v))return +v;const m=/^([a-g])(#|b|s)?(-?\d+)$/i.exec(v);if(!m)return null;const a=(m[2]||'').toLowerCase();return{c:0,d:2,e:4,f:5,g:7,a:9,b:11}[m[1].toLowerCase()]+(a==='#'||a==='s'?1:a==='b'?-1:0)+(+m[3]+1)*12;}
+function normPath(p){const out=[];for(const s of String(p).trim().replace(/^["']+|["']+$/g,'').replace(/\\/g,'/').split('/')){const t=s.trim();if(!t||t==='.')continue;if(t==='..')out.pop();else out.push(t);}return out.join('/').toLowerCase();}
+function findInMap(map,path){const p=normPath(path);if(p in map)return map[p];const ks=Object.keys(map),fn=p.split('/').pop(),base=fn.replace(/\.[^.]+$/,'');
+  const k=ks.find(k=>k.endsWith('/'+p))||ks.find(k=>k===fn||k.endsWith('/'+fn))||ks.find(k=>{const f=k.split('/').pop();return f.replace(/\.[^.]+$/,'')===base&&AUDIO_RE.test(f);});return k?map[k]:null;}
+// lê taxa de amostragem, loop e nota-raiz gravados no próprio arquivo (WAV smpl, FLAC, OGG)
+function audioInfo(ab){
+  try{const u8=new Uint8Array(ab),dv=new DataView(ab),N=ab.byteLength,s4=o=>String.fromCharCode(u8[o],u8[o+1],u8[o+2],u8[o+3]);
+    if(N>12&&s4(0)==='RIFF'&&s4(8)==='WAVE'){const r={rate:0,ls:0,le:0,root:null};let o=12;
+      while(o+8<=N){const id=s4(o),len=dv.getUint32(o+4,true),b=o+8;
+        if(id==='fmt '&&b+8<=N)r.rate=dv.getUint32(b+4,true);
+        else if(id==='smpl'&&b+36<=N){const un=dv.getUint32(b+12,true),nl=dv.getUint32(b+28,true);if(un<128)r.root=un;if(nl&&b+36+24<=N){r.ls=dv.getUint32(b+36+8,true);r.le=dv.getUint32(b+36+12,true)+1;}}
+        o=b+len+(len&1);}
+      return r.rate?r:null;}
+    if(N>22&&s4(0)==='fLaC')return{rate:(u8[18]<<12)|(u8[19]<<4)|(u8[20]>>4),ls:0,le:0,root:null};
+    if(N>64&&s4(0)==='OggS'){for(let i=0;i<Math.min(N-16,200);i++)if(u8[i]===1&&s4(i+1)==='vorb'&&s4(i+3)==='rbis')return{rate:dv.getUint32(i+12,true),ls:0,le:0,root:null};}
+  }catch(e){}
+  return null;
+}
+// ---------- SoundFont 2 / SF3 ----------
 function parseSF2(ab){
-  const dv=new DataView(ab),u8=new Uint8Array(ab);
-  const str=(o,n)=>{let s='';for(let i=0;i<n;i++){const c=u8[o+i];if(!c)break;s+=String.fromCharCode(c);}return s.trim();};
-  if(str(0,4)!=='RIFF'||str(8,4)!=='sfbk')throw new Error('não é um SoundFont .sf2 válido');
-  const pd={};let smplOff=0;
-  const walk=(o,end)=>{while(o+8<=end){const id=str(o,4),len=dv.getUint32(o+4,true),body=o+8;
-    if(id==='LIST')walk(body+4,Math.min(end,body+len));else if(id==='smpl')smplOff=body;else pd[id]={o:body,len};o=body+len+(len&1);}};
-  walk(12,ab.byteLength);
-  for(const k of['phdr','pbag','pgen','inst','ibag','igen','shdr'])if(!pd[k])throw new Error('SF2 incompleto ('+k+')');
-  if(!smplOff)throw new Error('SF2 sem samples (sf3 compactado não é suportado)');
+  const dv=new DataView(ab),u8=new Uint8Array(ab),N=ab.byteLength;
+  const str=(o,n)=>{let s='';for(let i=0;i<n&&o+i<N;i++){const c=u8[o+i];if(!c)break;s+=String.fromCharCode(c);}return s.trim();};
+  if(N<12||str(0,4)!=='RIFF'||str(8,4)!=='sfbk')throw new Error('não é um SoundFont .sf2 válido');
+  const pd={};let smplOff=0,smplLen=0,ver=2;
+  const walk=(o,end,d)=>{while(o+8<=end){const id=str(o,4),len=dv.getUint32(o+4,true),body=o+8,stop=Math.min(end,body+len);
+    if(id==='LIST'&&d<3)walk(body+4,stop,d+1);else if(id==='smpl'){smplOff=body;smplLen=stop-body;}else if(id==='ifil'&&len>=2)ver=dv.getUint16(body,true);else if(!pd[id])pd[id]={o:body,len:stop-body};o=body+len+(len&1);}};
+  walk(12,N,0);
+  for(const k of['phdr','pbag','pgen','inst','ibag','igen','shdr'])if(!pd[k])throw new Error('SF2 incompleto ou corrompido (falta '+k+')');
   const rec=(k,size,fn)=>{const r=[],{o,len}=pd[k];for(let i=0;i<Math.floor(len/size);i++)r.push(fn(o+i*size));return r;};
   const gen=o=>({op:dv.getUint16(o,true),s:dv.getInt16(o+2,true),u:dv.getUint16(o+2,true),lo:u8[o+2],hi:u8[o+3]});
-  const sf={ab,smplOff,bufs:new Map(),
+  const sf={ab,smplOff,smplLen,ver,bufs:new Map(),dec:new Map(),
     phdr:rec('phdr',38,o=>({name:str(o,20),preset:dv.getUint16(o+20,true),bank:dv.getUint16(o+22,true),bag:dv.getUint16(o+24,true)})),
     pbag:rec('pbag',4,o=>dv.getUint16(o,true)),pgen:rec('pgen',4,gen),
     inst:rec('inst',22,o=>({name:str(o,20),bag:dv.getUint16(o+20,true)})),
     ibag:rec('ibag',4,o=>dv.getUint16(o,true)),igen:rec('igen',4,gen),
-    shdr:rec('shdr',46,o=>({start:dv.getUint32(o+20,true),end:dv.getUint32(o+24,true),ls:dv.getUint32(o+28,true),le:dv.getUint32(o+32,true),rate:dv.getUint32(o+36,true),root:u8[o+40],corr:dv.getInt8(o+41),type:dv.getUint16(o+44,true)}))};
+    shdr:rec('shdr',46,o=>({name:str(o,20),start:dv.getUint32(o+20,true),end:dv.getUint32(o+24,true),ls:dv.getUint32(o+28,true),le:dv.getUint32(o+32,true),rate:dv.getUint32(o+36,true),root:u8[o+40],corr:dv.getInt8(o+41),link:dv.getUint16(o+42,true),type:dv.getUint16(o+44,true)}))};
+  sf.sf3=ver>=3||sf.shdr.some(s=>s.type&0x10);
+  if(!smplOff||!smplLen)throw new Error('SF2 sem samples');
+  if(sf.phdr.length<2)throw new Error('SF2 sem presets');
   sf.presets=sf.phdr.slice(0,-1).map((p,i)=>({name:p.name||('Preset '+i),bank:p.bank,preset:p.preset,i})).sort((a,b)=>a.bank-b.bank||a.preset-b.preset);
   return sf;
 }
-function sf2Zones(sf,pi,c){
-  const zonesOf=(bags,gens,from,to)=>{const zs=[];for(let b=from;b<to;b++){const g={};for(let k=bags[b];k<bags[b+1]&&k<gens.length;k++)g[gens[k].op]=gens[k];zs.push(g);}return zs;};
+// percorre as zonas de um preset (globais de preset e de instrumento, faixas de tecla/velocity)
+function sf2Walk(sf,pi){
+  const zonesOf=(bags,gens,from,to)=>{const zs=[];for(let b=from;b<to&&b+1<bags.length;b++){const g={};for(let k=bags[b];k<bags[b+1]&&k<gens.length;k++)g[gens[k].op]=gens[k];zs.push(g);}return zs;};
   const p=sf.phdr[pi],pn=sf.phdr[pi+1];if(!p||!pn)return[];
-  const out=[];let pglob={};
-  zonesOf(sf.pbag,sf.pgen,p.bag,pn.bag).forEach((g,idx)=>{
-    if(!g[41]){if(idx===0)pglob=g;return;}
-    const pg={...pglob,...g},ii=g[41].u,ins=sf.inst[ii],insN=sf.inst[ii+1];if(!ins||!insN)return;
-    let iglob={};
-    zonesOf(sf.ibag,sf.igen,ins.bag,insN.bag).forEach((ig,j)=>{
-      if(!ig[53]){if(j===0)iglob=ig;return;}
-      const z={...iglob,...ig},sh=sf.shdr[z[53].u];if(!sh||sh.type&0x8000)return;
+  const out=[],pzs=zonesOf(sf.pbag,sf.pgen,p.bag,pn.bag),pglob=pzs.length&&!pzs[0][41]?pzs[0]:{};
+  for(const g of pzs){if(!g[41])continue;
+    const pg={...pglob,...g},ii=g[41].u,ins=sf.inst[ii],insN=sf.inst[ii+1];if(!ins||!insN)continue;
+    const izs=zonesOf(sf.ibag,sf.igen,ins.bag,insN.bag),iglob=izs.length&&!izs[0][53]?izs[0]:{};
+    for(const ig of izs){if(!ig[53])continue;
+      const z={...iglob,...ig},si=z[53].u,sh=sf.shdr[si];if(!sh||si>=sf.shdr.length-1||sh.type&0x8000)continue; // ROM: ignora
       const R=(k,a,b)=>[z[k]?z[k].lo:a,z[k]?z[k].hi:b],P=(k,a,b)=>[pg[k]?pg[k].lo:a,pg[k]?pg[k].hi:b];
       const kr=R(43,0,127),pkr=P(43,0,127),vr=R(44,0,127),pvr=P(44,0,127);
       const lo=Math.max(kr[0],pkr[0]),hi=Math.min(kr[1],pkr[1]),vlo=Math.max(vr[0],pvr[0]),vhi=Math.min(vr[1],pvr[1]);
-      if(lo>hi||vlo>vhi)return;
-      const v=(k,d=0)=>z[k]?z[k].s:d,pv=k=>pg[k]?pg[k].s:0;
-      const start=sh.start+v(0)+v(4)*32768,end=sh.end+v(1)+v(12)*32768,ls=sh.ls+v(2)+v(45)*32768,le=sh.le+v(3)+v(50)*32768;
-      if(end<=start||sh.rate<3000)return;
-      const key=start+':'+end+':'+sh.rate;let buf=sf.bufs.get(key);
-      if(!buf){const len=end-start,i16=new Int16Array(sf.ab.slice(sf.smplOff+start*2,sf.smplOff+end*2));buf=c.createBuffer(1,len,sh.rate);const d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=i16[i]/32768;sf.bufs.set(key,buf);}
+      if(lo>hi||vlo>vhi||sh.rate<1000||sh.rate>384000)continue;
+      const v=(k,d=0)=>z[k]?z[k].s:d,pv=k=>pg[k]?pg[k].s:0,comp=!!(sh.type&0x10);
+      let start=sh.start,end=sh.end,ls=sh.ls,le=sh.le;
+      if(!comp){start+=v(0)+v(4)*32768;end+=v(1)+v(12)*32768;ls+=v(2)+v(45)*32768;le+=v(3)+v(50)*32768;
+        const mx=Math.floor(sf.smplLen/2);start=Math.max(0,Math.min(start,mx));end=Math.max(start,Math.min(end,mx));if(end-start<8)continue;ls-=start;le-=start;}
+      else{ls+=v(2)+v(45)*32768;le+=v(3)+v(50)*32768;} // SF3: loop relativo ao início do sample
       let root=z[58]&&z[58].s>=0?z[58].s:sh.root;if(root>127)root=60;
       const tc=x=>Math.pow(2,x/1200);
-      out.push({lo,hi,vlo,vhi,root,buf,
+      out.push({si,sh,comp,start,end,lo,hi,vlo,vhi,root,
         tune:(v(51)+pv(51))*100+v(52)+pv(52)+sh.corr,att:Math.max(0,(v(48)+pv(48))/10*.4),pan:clamp((v(17)+pv(17))/500,-1,1),
-        loop:[1,3].includes(v(54)&3),ls:(ls-start)/sh.rate,le:(le-start)/sh.rate,track:z[56]?v(56)/100:1,
+        loop:[1,3].includes(v(54)&3),ls,le,track:z[56]||pg[56]?(v(56,100)+pv(56))/100:1,
         rel:z[38]||pg[38]?clamp(tc(v(38,-12000)+pv(38)),.03,8):.3,atk:z[34]||pg[34]?clamp(tc(v(34,-12000)+pv(34)),0,5):0});
-    });
+    }
+  }
+  return out;
+}
+// SF3: decodifica (Ogg) os samples compactados usados pelo preset
+async function sf2Prep(sf,pi,c){
+  if(!sf.sf3)return;let tried=0,ok=0;
+  for(const z of sf2Walk(sf,pi)){if(!z.comp)continue;tried++;
+    if(!sf.dec.has(z.si)){let b=null;try{b=await c.decodeAudioData(sf.ab.slice(sf.smplOff+z.sh.start,sf.smplOff+Math.min(z.sh.end,sf.smplLen)));}catch(e){}sf.dec.set(z.si,b);}
+    if(sf.dec.get(z.si))ok++;}
+  if(tried&&!ok)throw new Error('SF3 compactado: o navegador não conseguiu decodificar os samples — converta para .sf2 (ex.: Polyphone)');
+}
+function sf2Buf(sf,c,L,R){
+  const key=L.si+':'+L.start+':'+L.end+(R?'|'+R.si+':'+R.start+':'+R.end:'');let buf=sf.bufs.get(key);if(buf)return buf;
+  const ch=z=>{if(z.comp){const d=sf.dec.get(z.si);return d?d.getChannelData(0):null;}
+    const off=sf.smplOff+z.start*2,len=z.end-z.start;const i16=off%2?new Int16Array(sf.ab.slice(off,off+len*2)):new Int16Array(sf.ab,off,len);const f=new Float32Array(len);for(let i=0;i<len;i++)f[i]=i16[i]/32768;return f;};
+  const a=ch(L),b=R?ch(R):null;if(!a)return null;
+  const rate=L.comp?sf.dec.get(L.si).sampleRate:L.sh.rate,len=b?Math.min(a.length,b.length):a.length;if(len<2)return null;
+  buf=c.createBuffer(b?2:1,len,rate);buf.copyToChannel(a.length>len?a.subarray(0,len):a,0);if(b)buf.copyToChannel(b.length>len?b.subarray(0,len):b,1);
+  sf.bufs.set(key,buf);return buf;
+}
+function sf2Zones(sf,pi,c){
+  const cand=sf2Walk(sf,pi),used=new Set(),out=[];
+  cand.forEach((a,i)=>{if(used.has(i))return;used.add(i);
+    let b=null;const ta=a.sh.type&6;
+    if(ta){const j=cand.findIndex((x,k)=>!used.has(k)&&x.si===a.sh.link&&(x.sh.type&6)&&(x.sh.type&6)!==ta&&x.lo===a.lo&&x.hi===a.hi&&x.vlo===a.vlo&&x.vhi===a.vhi);if(j>=0){used.add(j);b=cand[j];}}
+    const L=b&&ta===2?b:a,R=b?(ta===2?a:b):null; // estéreo (L/R ligados) vira um buffer de 2 canais
+    if(L.comp&&!sf.dec.get(L.si))return;
+    const buf=sf2Buf(sf,c,L,R);if(!buf)return;
+    const rate=L.sh.rate;
+    out.push({lo:L.lo,hi:L.hi,vlo:L.vlo,vhi:L.vhi,root:L.root,buf,tune:L.tune,att:L.att,pan:R?clamp((L.pan+R.pan)/2,-1,1):L.pan,
+      loop:L.loop,ls:L.ls/rate,le:L.le/rate,track:L.track,rel:L.rel,atk:L.atk});
   });
   return out;
 }
 // ---------- SFZ ----------
+async function sfzExpand(text,getText,depth=0){ // resolve #include "arquivo"
+  const re=/#include\s+"([^"]+)"/g;let out='',last=0,m;
+  while((m=re.exec(text))){out+=text.slice(last,m.index);const t=depth<8?await getText(m[1]):null;out+=t!=null?await sfzExpand(t,getText,depth+1)+'\n':'';last=re.lastIndex;}
+  return out+text.slice(last);
+}
 function parseSFZ(text){
-  text=text.replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/[^\n]*/g,'');
-  const defs={};text=text.replace(/#define\s+(\$\w+)\s+(\S+)/g,(m,k,v)=>{defs[k]=v;return'';}).replace(/#include[^\n]*/g,'').replace(/\$\w+/g,m=>defs[m]??m);
-  const re=/<(\w+)>|(\w+)=/g;let m,last=null,target=null,control={},global={},master={},group={};const regions=[];
-  const flush=end=>{if(last&&target)target[last.k]=text.slice(last.v,end).trim();last=null;};
+  text=String(text).replace(/\r/g,'').replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|[^:])\/\/[^\n]*/g,'$1');
+  const defs={};text=text.replace(/#define\s+(\$\w+)\s+([^\s]+)[^\n]*/g,(m,k,v)=>{defs[k]=v;return'';}).replace(/#include[^\n]*/g,'');
+  const dk=Object.keys(defs).sort((a,b)=>b.length-a.length);if(dk.length)text=text.replace(/\$\w+/g,m=>{if(m in defs)return defs[m];const k=dk.find(k=>m.startsWith(k));return k?defs[k]+m.slice(k.length):m;});
+  const re=/<(\w+)>|([A-Za-z_][\w]*)=/g;let m,last=null,target=null,control={},global={},master={},group={};const regions=[];
+  const flush=end=>{if(last&&target)target[last.k]=text.slice(last.v,end).replace(/\s+/g,' ').trim();last=null;};
   while((m=re.exec(text))){flush(m.index);
     if(m[1]){const h=m[1].toLowerCase();
-      if(h==='region'){target=Object.assign({},global,master,group,{_dp:control.default_path||''});regions.push(target);}
+      if(h==='region'){target=Object.assign({},global,master,group,{_dp:control.default_path||'',_no:(+(control.note_offset||0))+12*(+(control.octave_offset||0))});regions.push(target);}
       else if(h==='group'){group={};target=group;}else if(h==='master'){master={};group={};target=master;}
-      else if(h==='global'){global={};master={};group={};target=global;}else if(h==='control'){control={};target=control;}else target=null;}
+      else if(h==='global'){global={};master={};group={};target=global;}else if(h==='control'){control={default_path:control.default_path};target=control;}else target=null;}
     else last={k:m[2].toLowerCase(),v:re.lastIndex};}
   flush(text.length);
   return regions.filter(r=>r.sample);
 }
+// filtra o que o KeyStudio não toca: release triggers, round robin (fica o 1º), keyswitch fora do padrão
+function sfzPlayable(regs){
+  regs=regs.filter(r=>{const t=(r.trigger||'attack').toLowerCase();if(t!=='attack'&&t!=='first')return false;
+    if(r.lorand!=null&&+r.lorand>0)return false;if(r.seq_position!=null&&+r.seq_position>1)return false;if(r.sample.startsWith('*'))return false;
+    if(r.hikey!=null&&noteNum(r.hikey)<0)return false;return true;});
+  const sw=regs.filter(r=>r.sw_last!=null).map(r=>noteNum(r.sw_last)).filter(x=>x!=null);
+  if(sw.length){const def=regs.map(r=>noteNum(r.sw_default)).find(x=>x!=null),pick=def!=null&&sw.includes(def)?def:Math.min(...sw);regs=regs.filter(r=>r.sw_last==null||noteNum(r.sw_last)===pick);}
+  return regs;
+}
 async function sfzZones(text,getFile){
   const zones=[],cache=new Map();let missing=0;
-  for(const r of parseSFZ(text)){
-    if(r.trigger&&r.trigger!=='attack')continue;
-    if(r.lorand!=null&&+r.lorand>0)continue;
-    if(r.sample.startsWith('*'))continue;
-    const path=(r._dp||'')+r.sample;let buf=cache.get(path);
-    if(buf===undefined){const ab=await getFile(path);buf=ab?await ctx.decodeAudioData(ab.slice(0)).catch(()=>null):null;cache.set(path,buf);}
-    if(!buf){missing++;continue;}
-    const key=noteNum(r.key),sr=buf.sampleRate;
-    const lm=r.loop_mode||r.loopmode||((r.loop_start||r.loopstart)?'loop_continuous':'no_loop');
-    zones.push({buf,lo:noteNum(r.lokey)??key??0,hi:noteNum(r.hikey)??key??127,vlo:+(r.lovel??1),vhi:+(r.hivel??127),
-      root:noteNum(r.pitch_keycenter)??key??60,tune:+(r.tune||0)+(+(r.transpose||0))*100,att:-(+(r.volume||0)),pan:clamp(+(r.pan||0)/100,-1,1),
-      loop:/loop_(continuous|sustain)/.test(lm),ls:+(r.loop_start??r.loopstart??0)/sr,le:+(r.loop_end??r.loopend??buf.length)/sr,
+  for(const r of sfzPlayable(parseSFZ(text))){
+    const path=(r._dp||'')+r.sample;let hit=cache.get(normPath(path));
+    if(hit===undefined){const ab=await getFile(path);hit=null;if(ab){const info=audioInfo(ab),buf=await ctx.decodeAudioData(ab.slice(0)).catch(()=>null);if(buf)hit={buf,info};}cache.set(normPath(path),hit);}
+    if(!hit){missing++;continue;}
+    const{buf,info}=hit,sr=(info&&info.rate)||buf.sampleRate,no=r._no||0;
+    const key=noteNum(r.key),pk=r.pitch_keycenter==='sample'?(info&&info.root):noteNum(r.pitch_keycenter);
+    const lo=noteNum(r.lokey)??key??0,hi=noteNum(r.hikey)??key??127;
+    const hasLoop=r.loop_start!=null||r.loopstart!=null||!!(info&&info.le>info.ls);
+    const lm=String(r.loop_mode||r.loopmode||(hasLoop?'loop_continuous':'no_loop')).toLowerCase();
+    const ls=r.loop_start??r.loopstart,le=r.loop_end??r.loopend;
+    const amp=r.amplitude!=null?Math.max(+r.amplitude,.01)/100:1;
+    zones.push({buf,lo:lo-no,hi:hi-no,vlo:+(r.lovel??1),vhi:+(r.hivel??127),
+      root:(pk??key??60)-no,tune:+(r.tune??r.pitch??0)+(+(r.transpose||0))*100,att:-(+(r.volume||0))-20*Math.log10(amp),pan:clamp(+(r.pan||0)/100,-1,1),
+      loop:/loop_(continuous|sustain)/.test(lm),ls:(ls!=null?+ls:(info?info.ls:0))/sr,le:(le!=null?+le+1:(info&&info.le?info.le:buf.length*sr/buf.sampleRate))/sr,
       track:+(r.pitch_keytrack??100)/100,rel:r.ampeg_release!=null?clamp(+r.ampeg_release,.02,10):.3,atk:+(r.ampeg_attack||0),offset:+(r.offset||0)/sr});
   }
   return{zones,missing};
 }
 // ---------- samples soltos ----------
 function noteFromName(nm){
-  nm=nm.replace(/\.[^.]+$/,'');
-  let m=/(?:^|[^a-z0-9])([a-g])(#|s|b)?(-?[0-8])(?![0-9])/i.exec(nm)||/^([a-g])(#|s|b)?(-?[0-8])(?![0-9])/i.exec(nm);
-  if(m)return{c:0,d:2,e:4,f:5,g:7,a:9,b:11}[m[1].toLowerCase()]+(m[2]?(m[2]==='b'?-1:1):0)+(+m[3]+1)*12;
-  m=/(?:^|[^0-9])(\d{2,3})(?![0-9])/.exec(nm);if(m&&+m[1]>=12&&+m[1]<=120)return+m[1];return null;
+  nm=String(nm).split('/').pop().replace(/\.[^.]+$/,'').replace(/♯/g,'#').replace(/♭/g,'b');
+  const N={c:0,d:2,e:4,f:5,g:7,a:9,b:11},val=m=>{const a=(m[2]||'').toLowerCase();const r=N[m[1].toLowerCase()]+(a==='#'||a==='s'?1:a==='b'?-1:0)+(+m[3]+1)*12;return r>=0&&r<=127?r:null;};
+  let m,last=null;const re=/(?:^|[^a-z0-9#])([a-g])(#|s|b)?(-1|[0-9])(?![0-9])/ig;while((m=re.exec(nm)))last=m;
+  if(!last){const re2=/[a-z0-9]([A-G])(#|s|b)?(-1|[0-9])(?![0-9])/g;while((m=re2.exec(nm)))last=m;} // PianoC4
+  if(last){const r=val(last);if(r!=null)return r;}
+  const re3=/(?:^|[^a-z0-9])(\d{2,3})(?![0-9])/ig;while((m=re3.exec(nm))){const n=+m[1];if(m[1].length===3?n<=127:(n>=21&&n<=108))return n;}
+  return null;
 }
-function samplesMap(names){
-  const info=names.map((n,fi)=>{const v=/(?:^|[^a-z])v(?:el)?[_ -]?(\d{1,3})(?![0-9])/i.exec(n.replace(/\.[^.]+$/,''));return{fi,root:noteFromName(n),layer:v?+v[1]:0};});
-  if(info.every(x=>x.root==null))return info.map((x,i)=>({fi:x.fi,lo:36+i,hi:36+i,vlo:1,vhi:127,root:36+i,track:0}));
-  const ok=info.filter(x=>x.root!=null),roots=[...new Set(ok.map(x=>x.root))].sort((a,b)=>a-b),map=[];
+const DYN_RANK={ppp:1,pp:2,p:3,mp:4,mf:5,f:6,ff:7,fff:8};
+function velLayer(n){ // camada de velocity pelo nome/pasta: v1/v2, vel3, pp/mf/ff, soft/hard
+  const s=String(n).replace(/\.[^.\/]+$/,''),lastM=re=>{let m=null;for(const x of s.matchAll(re))m=x;return m;};let m;
+  if((m=lastM(/(?:^|[^a-z])v(?:el|elocity|l)?[ _-]?(\d{1,3})(?![0-9])/ig)))return+m[1]*10;
+  if((m=lastM(/(?:^|[^a-z])(?:layer|lyr|dyn)[ _-]?(\d{1,2})(?![0-9])/ig)))return+m[1]*10;
+  if((m=lastM(/(?:^|[^a-z0-9])(ppp|pp|p|mp|mf|f|ff|fff)(?![a-z0-9])/ig)))return DYN_RANK[m[1].toLowerCase()]*10;
+  if(/(?:^|[^a-z])(soft|suave|light|leve)(?![a-z])/i.test(s))return 20;
+  if(/(?:^|[^a-z])(med|medium|medio|médio|mid)(?![a-z])/i.test(s))return 50;
+  if(/(?:^|[^a-z])(hard|forte|loud|strong)(?![a-z])/i.test(s))return 80;
+  return 0;
+}
+function samplesMap(names,roots0){
+  const rrOf=n=>{const m=/(?:^|[^a-z])(?:rr|round[ _-]?robin)[ _-]?(\d+)/i.exec(n);return m?+m[1]:0;};
+  const info=names.map((n,fi)=>{let root=noteFromName(n);if(root==null&&roots0&&roots0[fi]!=null)root=roots0[fi];return{fi,n:String(n),root,layer:velLayer(n),rr:rrOf(n)};});
+  const ok=info.filter(x=>x.root!=null);
+  if(ok.length<Math.max(1,Math.ceil(info.length*.6))) // one-shots: teclas seguidas a partir do C2
+    return[...info].sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true})).slice(0,92).map((x,i)=>({fi:x.fi,lo:36+i,hi:36+i,vlo:1,vhi:127,root:36+i,track:0}));
+  const roots=[...new Set(ok.map(x=>x.root))].sort((a,b)=>a-b),map=[];
   roots.forEach((r,i)=>{const lo=i?Math.floor((roots[i-1]+r)/2)+1:0,hi=i<roots.length-1?Math.floor((r+roots[i+1])/2):127;
-    const layers=ok.filter(x=>x.root===r).sort((a,b)=>a.layer-b.layer);
+    const byL=new Map();ok.filter(x=>x.root===r).sort((a,b)=>a.rr-b.rr||a.n.localeCompare(b.n)).forEach(x=>{if(!byL.has(x.layer))byL.set(x.layer,x);}); // round robin: fica o 1º
+    const layers=[...byL.values()].sort((a,b)=>a.layer-b.layer);
     layers.forEach((x,j)=>map.push({fi:x.fi,lo,hi,root:r,track:1,vlo:j?Math.round(j*127/layers.length)+1:1,vhi:Math.round((j+1)*127/layers.length)}));});
   return map;
 }
 // ---------- banco local de importados (IndexedDB) ----------
 const IDB={db:null,
-  open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{const r=indexedDB.open('keystudio',1);r.onupgradeneeded=()=>{r.result.createObjectStore('meta',{keyPath:'id'});r.result.createObjectStore('data',{keyPath:'id'});};r.onsuccess=()=>{this.db=r.result;res(this.db);};r.onerror=()=>rej(r.error);});},
-  async req(store,mode,fn){await this.open();return new Promise((res,rej)=>{const t=this.db.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);});},
+  open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{const r=indexedDB.open('keystudio',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'id'});if(!d.objectStoreNames.contains('data'))d.createObjectStore('data',{keyPath:'id'});};r.onsuccess=()=>{this.db=r.result;this.db.onversionchange=()=>{this.db.close();this.db=null;};res(this.db);};r.onerror=()=>rej(r.error);});},
+  err(t){const e=t.error;return e&&e.name==='QuotaExceededError'?new Error('sem espaço no armazenamento do navegador'):(e||new Error('gravação cancelada'));},
+  async req(store,mode,fn){await this.open();return new Promise((res,rej)=>{const t=this.db.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(this.err(t));t.onabort=()=>rej(this.err(t));});},
   all(){return this.req('meta','readonly',s=>s.getAll());},
   get(id){return this.req('data','readonly',s=>s.get(id));},
-  async put(meta,data){await this.req('data','readwrite',s=>s.put(data));await this.req('meta','readwrite',s=>s.put(meta));},
+  async put(meta,data){await this.open();return new Promise((res,rej)=>{const t=this.db.transaction(['data','meta'],'readwrite');t.objectStore('data').put(data);t.objectStore('meta').put(meta);t.oncomplete=()=>res();t.onerror=()=>rej(this.err(t));t.onabort=()=>rej(this.err(t));});},
   putMeta(meta){return this.req('meta','readwrite',s=>s.put(meta));},
-  async del(id){await this.req('data','readwrite',s=>s.delete(id));await this.req('meta','readwrite',s=>s.delete(id));}};
+  async del(id){await this.open();return new Promise((res,rej)=>{const t=this.db.transaction(['data','meta'],'readwrite');t.objectStore('data').delete(id);t.objectStore('meta').delete(id);t.oncomplete=()=>res();t.onerror=()=>rej(this.err(t));t.onabort=()=>rej(this.err(t));});}};
 async function refreshUser(){try{USER=(await IDB.all())||[];}catch(e){USER=[];}buildLib();renderLibrary();}
 const packOf=id=>(window.KS_PACKS||[]).find(p=>p.id===id);
 const userOf=name=>{const[id,i]=String(name).split(':');const u=USER.find(x=>x.id===id);return u&&{u,p:u.presets[+i]||u.presets[0]};};
@@ -943,11 +1036,13 @@ async function zonesFor(inst){
   }
   const x=userOf(inst.name);if(!x)throw new Error('timbre importado não encontrado');
   const data=await IDB.get(x.u.id);if(!data)throw new Error('dados do timbre não encontrados');
-  if(x.u.kind==='sf2'){let sf=sf2Cache.get('u:'+x.u.id);if(!sf){sf=parseSF2(data.payload);sf2Cache.set('u:'+x.u.id,sf);}return sf2Zones(sf,x.p.i,ctx);}
+  if(x.u.kind==='sf2'){let sf=sf2Cache.get('u:'+x.u.id);if(!sf){sf=parseSF2(data.payload);sf2Cache.set('u:'+x.u.id,sf);}await sf2Prep(sf,x.p.i,ctx);return sf2Zones(sf,x.p.i,ctx);}
   if(x.u.kind==='sfz'){const r=await sfzZones(data.text,async path=>findInMap(data.files,path));if(r.missing)toast(`${r.missing} sample(s) do SFZ não encontrados`);return r.zones;}
   const zones=[],dec=[];
-  for(const m of data.map){dec[m.fi]=dec[m.fi]||await ctx.decodeAudioData(data.files[m.fi].ab.slice(0)).catch(()=>null);const buf=dec[m.fi];if(!buf)continue;
-    zones.push({buf,lo:m.lo,hi:m.hi,vlo:m.vlo,vhi:m.vhi,root:m.root,track:m.track,tune:0,att:0,pan:0,loop:false,rel:.35,atk:0});}
+  for(const m of data.map){const f=data.files[m.fi];if(!f)continue;
+    if(dec[m.fi]===undefined){const info=audioInfo(f.ab),buf=await ctx.decodeAudioData(f.ab.slice(0)).catch(()=>null);dec[m.fi]=buf&&{buf,info};}
+    const d=dec[m.fi];if(!d)continue;const{buf,info}=d,lp=!!(m.track&&info&&info.le>info.ls+16),sr=(info&&info.rate)||buf.sampleRate;
+    zones.push({buf,lo:m.lo,hi:m.hi,vlo:m.vlo,vhi:m.vhi,root:m.root,track:m.track,tune:0,att:0,pan:0,loop:lp,ls:lp?info.ls/sr:0,le:lp?info.le/sr:0,rel:.35,atk:0});}
   return zones;
 }
 function zoneVoice(c,dest,rec,n,vr,vel,t,bend,tr,mod){
@@ -971,61 +1066,136 @@ function zoneVoice(c,dest,rec,n,vr,vel,t,bend,tr,mod){
 }
 // ---------- importação ----------
 const relPath=f=>f.ksPath||f.webkitRelativePath||f.name;
-const AUDIO_RE=/\.(wav|mp3|flac|ogg|oga|m4a|aif|aiff)$/i;
+const AUDIO_RE=/\.(wav|wave|mp3|flac|ogg|oga|opus|m4a|aac|aif|aiff)$/i,SF_RE=/\.sf[23]$/i;
 const newId=()=>'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const dirOf=f=>normPath(relPath(f)).split('/').slice(0,-1).join('/');
 const origDir=f=>String(relPath(f)).replace(/\\/g,'/').split('/').slice(0,-1).join('/');
-const prettyDir=d=>{const segs=String(d).split('/').filter(Boolean);return segs.length?segs[segs.length-1].replace(/[_]+/g,' '):'';};
-async function importFiles(list){
-  const files=[...list];if(!files.length)return;
-  if(!ctx){toast('Clique em Iniciar primeiro');return;}
-  let made=0,skip=0;const errs=[];
-  const exists=(name,kind)=>USER.some(u=>u.name===name&&u.kind===kind);
-  const sf2s=files.filter(f=>/\.sf2$/i.test(f.name)),sfzs=files.filter(f=>/\.sfz$/i.test(f.name));let auds=files.filter(f=>AUDIO_RE.test(f.name));
-  // samples soltos: agrupa por pasta (cada pasta = 1 timbre). Pastas com .sfz usam o .sfz.
-  const sfzDirs=new Set(sfzs.map(dirOf));
-  const total=sf2s.length+sfzs.length;let step=0;
-  const prog=nm=>toast(`Importando ${++step}… ${nm}`,30000);
-  for(const f of sf2s){const name=f.name.replace(/\.sf2$/i,'');if(exists(name,'sf2')){skip++;continue;}prog(name);
-    try{const ab=await f.arrayBuffer(),sf=parseSF2(ab),id=newId();
-      await IDB.put({id,name,kind:'sf2',path:relPath(f),cat:guessCat(relPath(f))==='out'?undefined:guessCat(relPath(f)),presets:sf.presets.map(p=>({name:p.name,i:p.i,bank:p.bank,preset:p.preset})),size:ab.byteLength},{id,payload:ab});made++;}
-    catch(e){errs.push(f.name+': '+e.message);}}
-  const usedAll=new Set();
-  for(const f of sfzs){const name=f.name.replace(/\.sfz$/i,''),dir=dirOf(f);
-    const disp=sfzs.filter(x=>x.name===f.name).length>1&&prettyDir(origDir(f))?prettyDir(origDir(f))+' — '+name:name;
-    if(exists(disp,'sfz')){skip++;continue;}prog(disp);
-    try{
-      const text=await f.text(),map={};
-      // procura os samples na pasta do .sfz e nas pastas acima dela (bibliotecas com "../samples")
-      for(const a of auds){let p=normPath(relPath(a));const top=dir.split('/').slice(0,-1).join('/');
-        if(dir&&p.startsWith(dir+'/'))p=p.slice(dir.length+1);else if(top&&p.startsWith(top+'/'))p='../'+p.slice(top.length+1);map[p]=a;}
-      const need=parseSFZ(text).map(r=>(r._dp||'')+r.sample),stored={},used=new Set();
-      for(const p of need){const a=findInMap(map,p);if(a&&!used.has(a)){used.add(a);stored[normPath(p)]=await a.arrayBuffer();}}
-      if(!Object.keys(stored).length)throw new Error('samples não encontrados — importe a PASTA inteira do instrumento');
-      used.forEach(a=>usedAll.add(a));
-      const id=newId(),gc=guessCat(relPath(f));
-      await IDB.put({id,name:disp,kind:'sfz',path:relPath(f),cat:gc==='out'?undefined:gc,presets:[{name:disp,i:0}]},{id,text,files:stored});made++;}
-    catch(e){errs.push(f.name+': '+e.message);}}
-  auds=auds.filter(a=>!usedAll.has(a)&&!sfzDirs.has(dirOf(a))&&![...sfzDirs].some(d=>d&&dirOf(a).startsWith(d+'/')));
-  const groups=new Map();for(const a of auds){const d=dirOf(a);if(!groups.has(d))groups.set(d,[]);groups.get(d).push(a);}
-  for(const [d,g] of groups){try{
-      let name=prettyDir(origDir(g[0]))||(g.length===1?g[0].name.replace(AUDIO_RE,''):'Meus samples');
-      if(groups.size===1&&total===0&&!d){name=prompt(`Nome do novo instrumento (${g.length} sample(s)):`,name);if(!name)continue;}
-      if(exists(name,'samples')){skip++;continue;}prog(name);
-      const map=samplesMap(g.map(a=>a.name)),fdata=[];for(const a of g)fdata.push({name:a.name,ab:await a.arrayBuffer()});
-      const id=newId(),gc=guessCat(d+' '+name);
-      await IDB.put({id,name,kind:'samples',path:d,cat:gc==='out'?undefined:gc,presets:[{name,i:0}]},{id,files:fdata,map});made++;}
-    catch(e){errs.push((prettyDir(d)||'samples')+': '+e.message);}}
-  await refreshUser();S.tab='user';$('#search').value='';renderTabs();renderLibrary();
-  toast(made?`✔ ${made} timbre(s) importado(s), já separados por categoria — aba 📥 Meus`+(skip?` · ${skip} já existiam`:'')+(errs.length?` · ${errs.length} erro(s)`:''):(skip?`Esses timbres já estavam importados (${skip})`:'Nada importado'+(errs.length?': '+errs[0]:'')),7000);
-  if(errs.length)console.warn(errs);
+const prettyDir=d=>{const segs=String(d).split('/').filter(Boolean);return segs.length?segs[segs.length-1].replace(/[_]+/g,' ').replace(/\s+/g,' ').trim():'';};
+// pastas "genéricas" (samples, wav, 44k…) e de camadas (pp, v1…) não dão nome ao timbre: sobe para a pasta de cima
+const GENERIC_DIR=/^(samples?|amostras?|wavs?|waves?|audios?|áudios?|mp3s?|flacs?|oggs?|sounds?|sons?|files?|arquivos?|data|dados|media|multi-?samples?|instruments?|instrumentos?|programs?|sfz|sf2|soundfonts?|stereo|mono|\d+(?:[.,]\d+)?\s*k(?:hz)?|\d+\s*-?\s*bits?)$/i;
+const VEL_DIR=/^(?:v(?:el(?:ocity)?)?[ _-]?\d{1,3}|(?:layer|dyn)[ _-]?\d{1,2}|ppp|pp|p|mp|mf|f|ff|fff|soft|suave|med|medium|hard|forte|loud|rr[ _-]?\d+)$/i;
+const instDir=d=>{const s=String(d).split('/').filter(Boolean);while(s.length>1&&(GENERIC_DIR.test(s[s.length-1])||VEL_DIR.test(s[s.length-1])))s.pop();return s.join('/');};
+const nameFromFiles=g=>g[0].name.replace(/\.[^.]+$/,'').replace(/(^|[ _-])([a-g](#|s|b)?-?\d|\d{2,3}|v(el)?\d+|rr\d+|ppp|pp|p|mp|mf|f|ff|fff|soft|hard)(?=$|[ _-])/ig,' ').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim()||'Meus samples';
+const IMP={busy:false,cancel:false,chain:Promise.resolve(),persist:false};
+function impShow(on){$('#impProg').style.display=on?'':'none';}
+function impStep(i,N,label){$('#impProgN').textContent=N?`${Math.min(i+1,N)} de ${N}`:'';$('#impProgCur').textContent=label||'';$('#impProgBar').style.width=(N?Math.round(100*i/N):0)+'%';}
+function impLog(type,msg){const d=document.createElement('div');d.className='il-'+type;d.textContent=({ok:'✔',skip:'↷',warn:'⚠',err:'✖'}[type]||'•')+' '+msg;const L=$('#impLog');L.appendChild(d);L.scrollTop=L.scrollHeight;}
+const impSize=fs=>fs.reduce((s,f)=>s+((f&&f.size)||0),0);
+async function impSpace(sz){let e=null;try{e=navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate():null;}catch(x){}
+  if(e&&e.quota&&e.quota-e.usage<sz*1.05)throw new Error(`sem espaço: precisa de ~${Math.round(sz/1e6)} MB e restam ~${Math.round((e.quota-e.usage)/1e6)} MB`);}
+async function impCheck(ab){if(!(await ctx.decodeAudioData(ab.slice(0)).then(()=>true,()=>false)))throw new Error('formato de áudio não suportado pelo navegador (tente WAV)');}
+// monta a lista de timbres: cada .sf2, cada .sfz (com seus samples, até em pastas vizinhas) e cada pasta de samples
+async function impPlan(batches,R){
+  const files=[],batchOf=new Map();
+  batches.forEach((b,bi)=>b.forEach(f=>{const p=String(relPath(f)).replace(/\\/g,'/');if(/(^|\/)(\.|__macosx(\/|$))/i.test(p))return;batchOf.set(f,bi);files.push(f);}));
+  const sfs=files.filter(f=>SF_RE.test(f.name)),sfzs=files.filter(f=>/\.sfz$/i.test(f.name)),auds=files.filter(f=>AUDIO_RE.test(f.name));
+  const other=files.length-sfs.length-sfzs.length-auds.length;if(other)impLog('info',`${other} arquivo(s) ignorado(s) (não são .sf2, .sfz nem áudio)`);
+  const all=new Map(files.map(f=>[normPath(relPath(f)),f])),byName=new Map();
+  for(const a of auds){const k=a.name.toLowerCase().replace(/\.[^.]+$/,'');if(!byName.has(k))byName.set(k,[]);byName.get(k).push(a);}
+  const resolve=(D,P)=>{const c=normPath((D?D+'/':'')+P),hit=all.get(c);if(hit&&AUDIO_RE.test(hit.name))return hit;
+    const fn=c.split('/').pop(),cs=byName.get(fn.replace(/\.[^.]+$/,''))||[],root=D.split('/')[0],b=c.split('/');let best=null,bs=-1;
+    for(const f of cs){const a=normPath(relPath(f)).split('/');if(D&&a.length>1&&a[0]!==root)continue;let s=0;while(s<a.length-1&&s<b.length-1&&a[s]===b[s])s++;if(f.name.toLowerCase()===fn)s+=.5;if(s>bs){bs=s;best=f;}}
+    return best;};
+  const units=[],claimed=new Set(),claimedDirs=new Set(),sfzDirs=[],texts=new Map(),included=new Set();
+  for(const f of sfzs){try{texts.set(f,await f.text());}catch(e){R.errs.push(f.name+': não foi possível ler');impLog('err',f.name+': não foi possível ler');}}
+  for(const[f,t]of texts){const D=dirOf(f);for(const m of t.matchAll(/#include\s+"([^"]+)"/g))included.add(normPath((D?D+'/':'')+m[1]));}
+  for(const[f,t]of texts){if(included.has(normPath(relPath(f))))continue;const D=dirOf(f);
+    const text=await sfzExpand(t,async p=>{const x=all.get(normPath((D?D+'/':'')+p));return x?x.text().catch(()=>null):null;}).catch(()=>t);
+    const regs=sfzPlayable(parseSFZ(text));if(!regs.length){impLog('warn',`${f.name}: nenhuma região com sample — ignorado`);continue;}
+    const samples=new Map();let missing=0;
+    for(const r of regs){const p=(r._dp||'')+r.sample,key=normPath(p);if(samples.has(key))continue;const a=resolve(D,p);samples.set(key,a);if(a){claimed.add(a);claimedDirs.add(dirOf(a));}else missing++;}
+    sfzDirs.push(D);
+    units.push({kind:'sfz',file:f,text,path:relPath(f),base:f.name.replace(/\.sfz$/i,''),dir:origDir(f),samples,missing,size:f.size+impSize([...new Set(samples.values())])});
+  }
+  // nome do .sfz: o do arquivo; se for genérico ou repetido, junta o nome da pasta
+  const sfzU=units.filter(u=>u.kind==='sfz');
+  for(const u of sfzU){const folder=prettyDir(instDir(u.dir)),rep=sfzU.filter(x=>x.base.toLowerCase()===u.base.toLowerCase()).length>1;
+    u.name=/^(instrument|instrumento|patch|program|preset|default|main|index|sfz|\d+)$/i.test(u.base)&&folder?folder:rep&&folder?folder+' — '+u.base:u.base;}
+  for(const f of sfs)units.push({kind:'sf2',file:f,path:relPath(f),name:f.name.replace(SF_RE,''),size:f.size});
+  const rest=auds.filter(a=>{if(claimed.has(a))return false;const d=dirOf(a);return!claimedDirs.has(d)&&!sfzDirs.some(D=>D&&(d===D||d.startsWith(D+'/')));});
+  const groups=new Map();
+  for(const a of rest){const od=origDir(a),key=od?instDir(od):'',gk=key?key.toLowerCase():'#'+batchOf.get(a);if(!groups.has(gk))groups.set(gk,{key,files:[]});groups.get(gk).files.push(a);}
+  for(const g of groups.values()){
+    g.files.sort((a,b)=>relPath(a).localeCompare(relPath(b),undefined,{numeric:true}));
+    const name=prettyDir(g.key)||(g.files.length===1?g.files[0].name.replace(AUDIO_RE,''):nameFromFiles(g.files));
+    const subs=g.files.map(a=>{const od=origDir(a);return(g.key&&od.length>g.key.length?od.slice(g.key.length+1)+'/':'')+a.name;});
+    units.push({kind:'samples',name,path:g.key||name,files:g.files,subs,size:impSize(g.files)});
+  }
+  // nomes repetidos dentro da mesma importação: acrescenta a pasta de cima
+  const cnt=new Map();units.forEach(u=>{const k=u.kind+'|'+u.name.toLowerCase();cnt.set(k,(cnt.get(k)||0)+1);});
+  units.forEach(u=>{if(cnt.get(u.kind+'|'+u.name.toLowerCase())>1){const segs=String(u.path).replace(/\\/g,'/').split('/').filter(Boolean),par=segs.length>2?segs[segs.length-3]:segs.length>1?segs[0]:'';if(par&&!u.name.includes(par))u.name+=` (${par.replace(/_+/g,' ')})`;}});
+  return units.sort((a,b)=>String(a.path).localeCompare(String(b.path),undefined,{numeric:true}));
 }
-async function deleteUser(id){const u=USER.find(x=>x.id===id);if(!u||!confirm(`Apagar o timbre importado "${u.name}"?`))return;await IDB.del(id);sf2Cache.delete('u:'+id);for(const k of[...instCache.keys()])if(k.startsWith('user:'+id+':'))instCache.delete(k);await refreshUser();}
+async function impUnit(u){
+  const id=newId(),gc=guessCat((u.path||'')+' '+u.name),cat=gc==='out'?undefined:gc,base={id,name:u.name,kind:u.kind,path:u.path,cat,size:u.size,date:Date.now()};
+  if(u.kind==='sf2'){const ab=await u.file.arrayBuffer(),sf=parseSF2(ab);
+    if(sf.sf3)impLog('info',`${u.name}: SF3 compactado — os samples (Ogg) serão decodificados ao carregar`);
+    const meta={...base,cat:sf.presets.length>1?undefined:cat,presets:sf.presets.map(p=>({name:p.name,i:p.i,bank:p.bank,preset:p.preset}))};
+    await IDB.put(meta,{id,payload:ab});return meta;}
+  if(u.kind==='sfz'){const files={};let first=null,size=u.file.size;
+    for(const[k,a]of u.samples){if(!a)continue;files[k]=await a.arrayBuffer();size+=files[k].byteLength;first=first||files[k];}
+    if(!first)throw new Error('samples não encontrados — importe a PASTA inteira do instrumento (com a pasta dos samples)');
+    await impCheck(first);
+    if(u.missing)impLog('warn',`${u.name}: ${u.missing} sample(s) citados no .sfz não foram encontrados`);
+    const meta={...base,size,presets:[{name:u.name,i:0}]};await IDB.put(meta,{id,text:u.text,files});return meta;}
+  const fdata=[],roots=[];
+  for(let i=0;i<u.files.length;i++){const ab=await u.files[i].arrayBuffer(),inf=audioInfo(ab);roots.push(inf&&inf.root);fdata.push({name:u.subs[i],ab});}
+  const useRoots=new Set(roots.filter(r=>r!=null)).size>1; // nota gravada no WAV (smpl) só se variar entre os arquivos
+  const map=samplesMap(u.subs,useRoots?roots:null),keep=[...new Set(map.map(m=>m.fi))].sort((a,b)=>a-b),re=new Map(keep.map((fi,j)=>[fi,j]));
+  if(!keep.length)throw new Error('nenhum sample utilizável');
+  map.forEach(m=>m.fi=re.get(m.fi));const files=keep.map(fi=>fdata[fi]);fdata.length=0;
+  if(u.files.length>keep.length)impLog('info',`${u.name}: ${u.files.length-keep.length} arquivo(s) não usados (round robin repetido, sem nota ou além de 92 teclas)`);
+  await impCheck(files[0].ab);
+  const meta={...base,size:files.reduce((s,f)=>s+f.ab.byteLength,0),presets:[{name:u.name,i:0}]};
+  await IDB.put(meta,{id,files,map});return meta;
+}
+// importFiles(lista de File) ou importFiles([[...pasta 1],[...pasta 2]]) — processa um timbre por vez
+async function importFiles(list){
+  const arr=[...(list||[])];if(!arr.length)return null;
+  const batches=arr.some(b=>Array.isArray(b)||(typeof FileList!=='undefined'&&b instanceof FileList))?arr.map(b=>[...b]):[arr];
+  if(!ctx){toast('Clique em Iniciar primeiro');return null;}
+  const run=IMP.chain.then(()=>impRun(batches));IMP.chain=run.catch(()=>{});return run;
+}
+async function impRun(batches){
+  const R={made:0,skip:0,errs:[],warns:[],ids:[]};
+  $('#impModal').classList.add('open');IMP.busy=true;IMP.cancel=false;$('#impLog').innerHTML='';impShow(true);
+  const bt=$('#impCancel');bt.textContent='Parar';bt.disabled=false;$('#impProgTitle').textContent='Analisando arquivos…';impStep(0,0,'');
+  if(!IMP.persist){IMP.persist=true;try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});}catch(e){}}
+  let units=[];try{units=await impPlan(batches,R);}catch(e){R.errs.push('análise: '+e.message);impLog('err','análise: '+e.message);}
+  const N=units.length;$('#impProgTitle').textContent=N?'Importando timbres…':'Nada para importar';
+  for(let i=0;i<N;i++){const u=units[i];
+    if(IMP.cancel){const w=`Parado — ${N-i} timbre(s) não importado(s)`;R.warns.push(w);impLog('warn',w);break;}
+    impStep(i,N,`${u.name} · ${u.kind==='samples'?u.files.length+' sample(s)':u.kind.toUpperCase()}${u.size>1e6?' · '+Math.round(u.size/1e6)+' MB':''}`);
+    await new Promise(r=>setTimeout(r,0)); // deixa a tela respirar
+    try{
+      const lc=s=>String(s||'').toLowerCase(),dup=USER.find(x=>x.kind===u.kind&&lc(x.name)===lc(u.name));
+      if(dup){if(!dup.path||!u.path||lc(dup.path)===lc(u.path)||(dup.size&&dup.size===u.size)){R.skip++;impLog('skip',`${u.name}: já estava importado — pulado`);continue;}
+        let k=2,nm;do nm=`${u.name} (${k++})`;while(USER.some(x=>x.kind===u.kind&&lc(x.name)===lc(nm)));u.name=nm;}
+      if(u.size>300e6){const w=`${u.name}: timbre grande (~${Math.round(u.size/1e6)} MB) — pode demorar para abrir e pesar na memória do celular`;R.warns.push(w);impLog('warn',w);}
+      await impSpace(u.size);
+      const meta=await impUnit(u);USER.push(meta);R.made++;R.ids.push(meta.id);
+      impLog('ok',`${meta.name}${meta.presets.length>1?` (${meta.presets.length} presets)`:''} → ${(typeof UCAT_NAME!=='undefined'&&UCAT_NAME[meta.cat||'out'])||''}`);
+    }catch(e){R.errs.push(`${u.name}: ${e.message}`);impLog('err',`${u.name}: ${e.message}`);}
+    units[i]=null; // libera a memória do item
+  }
+  $('#impProgBar').style.width='100%';$('#impProgN').textContent='';$('#impProgCur').textContent=R.errs.length?'Veja os erros na lista abaixo.':'';
+  $('#impProgTitle').textContent=`Concluído: ${R.made} importado(s)`+(R.skip?` · ${R.skip} já existiam`:'')+(R.errs.length?` · ${R.errs.length} erro(s)`:'');
+  IMP.busy=false;bt.disabled=false;bt.textContent='Ocultar';
+  await refreshUser();if(R.made){S.tab='user';$('#search').value='';renderTabs();renderLibrary();}
+  toast(R.made?`✔ ${R.made} timbre(s) importado(s), já separados por categoria — aba 📥 Meus`+(R.skip?` · ${R.skip} já existiam`:'')+(R.errs.length?` · ${R.errs.length} erro(s)`:''):(R.skip?`Esses timbres já estavam importados (${R.skip})`:'Nada importado'+(R.errs.length?': '+R.errs[0]:'')),7000);
+  if(R.errs.length)console.warn('Importação:',R.errs);
+  return R;
+}
+async function deleteUser(id){const u=USER.find(x=>x.id===id);if(!u||!confirm(`Apagar o timbre importado "${u.name}"?`))return;
+  try{await IDB.del(id);}catch(e){toast('Erro ao apagar: '+e.message,4000);return;}
+  sf2Cache.delete('u:'+id);for(const k of[...instCache.keys()])if(k.startsWith('user:'+id+':'))instCache.delete(k);await refreshUser();toast(`🗑 "${u.name}" apagado`);}
 async function entriesToFiles(items){
-  const out=[];const walk=async(en,path)=>{
-    if(en.isFile){const f=await new Promise((r,j)=>en.file(r,j));Object.defineProperty(f,'ksPath',{value:path+f.name});out.push(f);}
-    else if(en.isDirectory){const rd=en.createReader();let batch;do{batch=await new Promise((r,j)=>rd.readEntries(r,j));for(const e of batch)await walk(e,path+en.name+'/');}while(batch.length);}};
-  for(const en of items.map(it=>it.webkitGetAsEntry&&it.webkitGetAsEntry()).filter(Boolean))await walk(en,'');
+  const out=[],ents=[...items].map(it=>it&&it.webkitGetAsEntry?it.webkitGetAsEntry():it).filter(en=>en&&(en.isFile||en.isDirectory));
+  const walk=async(en,path)=>{if(/^\./.test(en.name)||en.name==='__MACOSX')return;
+    try{if(en.isFile){const f=await new Promise((r,j)=>en.file(r,j));Object.defineProperty(f,'ksPath',{value:path+f.name});out.push(f);}
+      else if(en.isDirectory){const rd=en.createReader();let batch;do{batch=await new Promise((r,j)=>rd.readEntries(r,j));for(const e of batch)await walk(e,path+en.name+'/');}while(batch.length);}}
+    catch(e){console.warn('não foi possível ler',path+en.name,e);}};
+  for(const en of ents)await walk(en,'');
   return out;
 }
 function wireImport(){
@@ -1033,10 +1203,16 @@ function wireImport(){
   m.onclick=e=>{if(e.target===m)m.classList.remove('open');};
   m.querySelector('[data-imp=files]').onclick=()=>{$('#impFiles').value='';$('#impFiles').click();};
   m.querySelector('[data-imp=dir]').onclick=()=>{$('#impDir').value='';$('#impDir').click();};
-  const Q=[];const drawQ=()=>{$('#impQWrap').style.display=Q.length?'':'none';$('#impQ').innerHTML=Q.map((q,i)=>`<div><span>${esc(q.label)}</span><small>${q.files.length} arquivo(s)</small><b data-rm="${i}">✕</b></div>`).join('');$('#impAll').textContent=`📥 Importar tudo (${Q.length})`;};
-  const addQ=(fl,isDir)=>{const files=[...fl];if(!files.length)return;const label=isDir?'📁 '+(relPath(files[0]).split('/')[0]||'pasta'):files.length===1?'🎛 '+files[0].name:`🎛 ${files.length} arquivos`;Q.push({label,files});drawQ();};
+  const Q=[],mb=fs=>{const b=impSize(fs);return b>1e6?` · ${Math.round(b/1e6)} MB`:'';};
+  const drawQ=()=>{$('#impQWrap').style.display=Q.length?'':'none';$('#impQ').innerHTML=Q.map((q,i)=>`<div><span>${esc(q.label)}</span><small>${q.files.length} arquivo(s)${mb(q.files)}</small><b data-rm="${i}">✕</b></div>`).join('');$('#impAll').textContent=`📥 Importar tudo (${Q.length})`;};
+  const addQ=(fl,isDir)=>{const files=[...fl];if(!files.length)return;
+    if(isDir){const tops=new Map();files.forEach(f=>{const t=String(relPath(f)).replace(/\\/g,'/').split('/')[0]||'pasta';if(!tops.has(t))tops.set(t,[]);tops.get(t).push(f);});
+      for(const[t,fs]of tops){const subs=new Set(fs.map(f=>String(relPath(f)).replace(/\\/g,'/').split('/')).filter(s=>s.length>2).map(s=>s[1]));Q.push({label:'📁 '+t+(subs.size>1?` (${subs.size} subpastas)`:''),files:fs});}}
+    else Q.push({label:files.length===1?'🎛 '+files[0].name:`🎛 ${files.length} arquivos`,files});
+    drawQ();};
   $('#impQ').onclick=e=>{const i=e.target.dataset.rm;if(i!=null){Q.splice(+i,1);drawQ();}};
-  $('#impAll').onclick=()=>{const all=Q.flatMap(q=>q.files);Q.length=0;drawQ();m.classList.remove('open');importFiles(all);};
+  $('#impAll').onclick=()=>{if(!Q.length)return;const b=Q.map(q=>q.files);Q.length=0;drawQ();importFiles(b);};
+  $('#impCancel').onclick=()=>{if(IMP.busy){IMP.cancel=true;$('#impCancel').disabled=true;$('#impCancel').textContent='Parando…';}else impShow(false);};
   $('#impFiles').onchange=e=>{addQ(e.target.files,false);};
   $('#impDir').onchange=e=>{addQ(e.target.files,true);};
   wireApp();
@@ -1044,7 +1220,12 @@ function wireImport(){
   window.addEventListener('dragenter',e=>{if(e.dataTransfer.types.includes('Files')){dc++;dh.style.display='grid';}});
   window.addEventListener('dragleave',()=>{if(--dc<=0){dc=0;dh.style.display='none';}});
   window.addEventListener('dragover',e=>e.preventDefault());
-  window.addEventListener('drop',async e=>{e.preventDefault();dc=0;dh.style.display='none';const items=[...e.dataTransfer.items];const files=items.length&&items[0].webkitGetAsEntry?await entriesToFiles(items):[...e.dataTransfer.files];importFiles(files);});
+  window.addEventListener('drop',async e=>{e.preventDefault();dc=0;dh.style.display='none';
+    const items=[...e.dataTransfer.items].filter(it=>it.kind==='file'),plain=[...e.dataTransfer.files];
+    let files=items.length&&items[0].webkitGetAsEntry?await entriesToFiles(items):plain;if(!files.length)files=plain;if(!files.length)return;
+    // cada pasta solta vira um item; arquivos soltos ficam juntos
+    const tops=new Map();files.forEach(f=>{const s=String(relPath(f)).split('/'),t=s.length>1?s[0]:'';if(!tops.has(t))tops.set(t,[]);tops.get(t).push(f);});
+    importFiles([...tops.values()]);});
 }
 
 /* ============================== APP (PWA): instalar, offline, celular ============================== */
