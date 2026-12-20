@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Estúdio de teclado MIDI no navegador: camadas de timbres, pads, gravação e uso offline.">
-<link rel="manifest" href="manifest.json">
+<script>/* manifest só em http(s): aberto pelo arquivo (file://) o Chrome bloqueia e mostra erro no console */if(location.protocol!=='file:'){const m=document.createElement('link');m.rel='manifest';m.href='manifest.json';document.head.appendChild(m);}</script>
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>KeyStudio — Teclado MIDI</title>
@@ -48,6 +48,7 @@ header{display:flex;align-items:center;gap:10px;padding:0 12px;background:linear
 .dropdown{position:absolute;right:0;top:34px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px;z-index:50;display:none;min-width:210px;box-shadow:0 10px 30px #000a}
 .dropdown.open{display:block}
 .dropdown button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px}
+.dropdown button[hidden]{display:none}
 .dropdown button:hover{background:#2c313a}
 .dropdown hr{border:0;border-top:1px solid var(--line);margin:4px 0}
 main{display:grid;grid-template-columns:280px 1fr 262px;min-height:0}
@@ -380,9 +381,9 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
   header>*{flex:none}
   .midi{flex:1 1 90px;min-width:90px}
   .transport{gap:3px}.transport button{width:32px}
-  #bConn,#bInstall.show{font-size:0;padding:5px 9px}
+  #bConn{font-size:0;padding:5px 9px}
   #bConn::before{content:"🔌";font-size:15px}
-  #bInstall.show::before{content:"📲";font-size:15px}
+  #bInstall.show{display:none} /* deitado: "Instalar app" fica no menu ☰ (não empurra o menu para fora da tela) */
   .modes button{padding:5px 7px}
   .lcd{min-width:66px}
   body:not(.palco){grid-template-rows:auto minmax(0,1fr) minmax(120px,40dvh)}
@@ -425,6 +426,7 @@ footer{background:#0c0e10;border-top:1px solid var(--line);display:flex;flex-dir
   <button id="bInstall" title="Instalar como aplicativo">📲 Instalar app</button>
   <div class="menu"><button id="bMenu">☰</button>
     <div class="dropdown" id="dd">
+      <button data-a="install" id="mInstall" hidden>📲 Instalar app</button>
       <button data-a="new">📄 Novo projeto</button>
       <button data-a="save">💾 Salvar projeto (.json)</button>
       <button data-a="open">📂 Abrir projeto (.json)</button>
@@ -1370,8 +1372,8 @@ function wireImport(){
 
 /* ============================== APP (PWA): instalar, offline, celular ============================== */
 let installEvt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#bInstall').classList.add('show');});
-window.addEventListener('appinstalled',()=>{$('#bInstall').classList.remove('show');toast('📲 KeyStudio instalado!');});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#bInstall').classList.add('show');$('#mInstall').hidden=false;});
+window.addEventListener('appinstalled',()=>{$('#bInstall').classList.remove('show');$('#mInstall').hidden=true;toast('📲 KeyStudio instalado!');});
 const IS_WEB=/^https?:$/.test(location.protocol);
 /* atualização segura: a versão nova só entra quando o usuário toca em "Atualizar" (nunca no meio do show) */
 let swReg=null,swReloading=false;
@@ -1474,7 +1476,7 @@ async function openOffline(){
   };
 }
 function wireApp(){
-  $('#bInstall').onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice;installEvt=null;$('#bInstall').classList.remove('show');};
+  $('#bInstall').onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice;installEvt=null;$('#bInstall').classList.remove('show');$('#mInstall').hidden=true;};
   $('#libBtn').onclick=()=>{document.body.classList.remove('inspopen');document.body.classList.toggle('libopen');};
   const ib=el('button');ib.id='inspBtn';ib.title='Ajustes da faixa (inspetor)';ib.textContent='🎛';$('#bInstall').before(ib);
   ib.onclick=()=>{document.body.classList.remove('libopen');document.body.classList.toggle('inspopen');};
@@ -1903,7 +1905,7 @@ function buildLib(){
   const PO=['Pianos Premium (offline)','Pianos Elétricos Premium (offline)','Órgãos Premium (offline)'];
   for(const p of[...(window.KS_PACKS||[])].sort((a,b)=>(PO.indexOf(a.cat)+9)%9-(PO.indexOf(b.cat)+9)%9)){const g=guessCat(p.name);LIB.push({key:'pack:'+p.id,inst:{type:'pack',name:p.id},label:p.name,cat:p.cat,bank:'pack',uc:/El[eé]tric/.test(p.cat)?'ep':/rg[aã]o/.test(p.cat)?'org':/Piano/.test(p.cat)?'piano':g,rank:0});}
   for(const u of USER)u.presets.forEach((p,j)=>{const multi=u.presets.length>1,uc=p.cat||(multi&&!u.cat?(g=>g!=='out'?g:userCat(u,p))(guessCat(p.name+' '+u.name)):userCat(u,p));LIB.push({key:`user:${u.id}:${j}`,inst:{type:'user',name:`${u.id}:${j}`},label:multi?u.name+' — '+p.name:u.name,cat:UCAT_NAME[uc],bank:'user',uid:u.id,pj:j,uc,rank:1});});
-  for(const it of LIB)it.hay=' '+libNorm([it.label,it.cat===CATS[0]?'':it.cat,UCAT_NAME[it.uc],libSrc(it)[1],it.inst.name].join(' ').replace(/[^\p{L}\p{N}\s_\-.]/gu,' '))+' ';
+  for(const it of LIB)it.hay=' '+libNorm([it.label,it.cat===CATS[0]?'':it.cat,UCAT_NAME[it.uc],{gtr:'violao',brass:'metal'}[it.uc]||'',libSrc(it)[1],it.inst.name].join(' ').replace(/[^\p{L}\p{N}\s_\-.]/gu,' '))+' ';
 }
 function renderTabs(){
   const tabs=[['cats','📂 Categorias'],...((window.KS_PACKS||[]).length?[['pack','⭐ Premium']]:[]),['pads','🌊 Pads'],...Object.keys(BANKS).map(b=>[b,BANKS[b]]),['synth','Motor Synth'],['user','📥 Meus'],['fav','★ Favoritos']];
@@ -2482,7 +2484,7 @@ function wireUI(){
     if(a==='new'){if(confirm('Começar um projeto novo? O atual será descartado (salve antes se quiser).')){defaultProject();loadProject(JSON.parse(serialize()));}}
     else if(a==='save')download(new Blob([serialize()],{type:'application/json'}),'projeto.keystudio.json');
     else if(a==='open'||a==='impmidi'){const f=$('#fileIn');f.accept=a==='open'?'.json':'.mid,.midi';f._mode=a;f.value='';f.click();}
-    else if(a==='expmidi')exportMidi();else if(a==='expwav')exportWav();else if(a==='panic')panic();else if(a==='offline')openOffline();};
+    else if(a==='expmidi')exportMidi();else if(a==='expwav')exportWav();else if(a==='panic')panic();else if(a==='offline')openOffline();else if(a==='install')$('#bInstall').click();};
   $('#fileIn').onchange=async e=>{const f=e.target.files[0];if(!f)return;
     try{if(e.target._mode==='open'){const o=JSON.parse(await f.text());if(o.app!=='KeyStudio')throw new Error('não é um projeto KeyStudio');loadProject(o);toast('Projeto aberto');}
       else importMidi(await f.arrayBuffer());}catch(err){toast('Erro: '+err.message,4000);}};
